@@ -120,11 +120,10 @@ impl FieldError {
             }
         }
     }
-}
 
-impl fmt::Display for FieldError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let message = match self {
+    /// Message affiché sous le champ.
+    pub fn message(self) -> &'static str {
+        match self {
             Self::EmptyLabel => "Le libellé est obligatoire.",
             Self::LabelTooLong => "Le libellé ne doit pas dépasser 120 caractères.",
             Self::TargetNotPositive => "La valeur cible doit être un nombre supérieur à 0.",
@@ -135,8 +134,13 @@ impl fmt::Display for FieldError {
             Self::NegativeProgress => "La progression ne peut pas être négative.",
             Self::ProgressTooLarge => "La progression ne doit pas dépasser 9 999 999 999,99.",
             Self::ProgressTooPrecise => "La progression accepte au plus 2 décimales.",
-        };
-        f.write_str(message)
+        }
+    }
+}
+
+impl fmt::Display for FieldError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.message())
     }
 }
 
