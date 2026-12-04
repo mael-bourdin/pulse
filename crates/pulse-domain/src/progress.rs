@@ -1,6 +1,7 @@
 //! Synthèse de progression : période, indicateurs et compteurs (spec/features/F5-progression.md).
 
 use crate::challenge::ParticipationStatus;
+use crate::goal::GoalStatus;
 
 /// Les 4 indicateurs, dans l'ordre d'affichage : type, libellé et unité (F5-R03).
 const INDICATORS: [(&str, &str, &str); 4] = [
@@ -67,6 +68,28 @@ pub fn active_participations(participations: &[ParticipationStatus]) -> usize {
         .count()
 }
 
+/// Nombre d'objectifs d'un utilisateur dans chaque état (F5-R04).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct GoalCounts {
+    pub active: usize,
+    pub suspended: usize,
+    pub closed: usize,
+}
+
+/// Compte les objectifs d'un seul utilisateur par état, jamais depuis les métriques (F5-R04).
+pub fn goal_counts(goals: &[GoalStatus]) -> GoalCounts {
+    goals
+        .iter()
+        .fold(GoalCounts::default(), |mut counts, status| {
+            match status {
+                GoalStatus::Active => counts.active += 1,
+                GoalStatus::Suspended => counts.suspended += 1,
+                GoalStatus::Closed => counts.closed += 1,
+            }
+            counts
+        })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -131,5 +154,29 @@ mod tests {
         // Alex dans DATA : part-001 ACTIVE, part-006 LEFT, part-007 COMPLETED.
         assert_eq!(active_participations(&[Active, Left, Completed]), 1);
         assert_eq!(active_participations(&[]), 0);
+    }
+
+    #[test]
+    fn f5_r04_objectifs_comptes_par_etat() {
+        use crate::goal::GoalStatus::{Active, Closed, Suspended};
+        // Alex dans DATA : goal-001 et goal-002 ACTIVE, goal-009 CLOSED.
+        assert_eq!(
+            goal_counts(&[Active, Active, Closed]),
+            GoalCounts {
+                active: 2,
+                suspended: 0,
+                closed: 1
+            }
+        );
+        // Samira : goal-003 et goal-010 ACTIVE, goal-004 SUSPENDED.
+        assert_eq!(
+            goal_counts(&[Active, Suspended, Active]),
+            GoalCounts {
+                active: 2,
+                suspended: 1,
+                closed: 0
+            }
+        );
+        assert_eq!(goal_counts(&[]), GoalCounts::default());
     }
 }
