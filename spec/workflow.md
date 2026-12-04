@@ -119,6 +119,9 @@ Une promotion **à la fin de chaque sprint** (S0 à S3) : c'est la « revue de v
    - démo interne faite et `traceability.md` à jour ;
    - **aucune anomalie Critique ouverte** (CDC §5.6).
 2. Fusion en merge commit.
+3. **Report `main` → `develop`, tout de suite après** : le pilote ouvre la PR `main` → `develop`, intitulée `chore(release): report de main dans develop`, et la fusionne en **merge commit** (jamais en squash), après approbation et CI verte.
+   - Pourquoi : le merge commit de la promotion n'existe que sur `main`. Le ruleset de `main` exige une branche à jour (« Require branches to be up to date », [ci.md](ci.md)). Sans ce report, la promotion suivante est bloquée, car `develop` est en retard d'un commit sur `main`.
+   - Le report ne change aucun fichier : il ne fait qu'ajouter ce merge commit à `develop`. Rien d'autre n'est fusionné dans `develop` avant lui.
 
 **Gel** : à partir de J-2 avant la soutenance, `main` ne reçoit plus que des correctifs d'anomalies Critiques.
 
@@ -127,4 +130,4 @@ Une promotion **à la fin de chaque sprint** (S0 à S3) : c'est la « revue de v
 Pour une anomalie Critique vue sur la version livrée qui ne peut pas attendre la promotion suivante.
 
 1. Branche `hotfix/…` depuis `main`, test qui reproduit l'anomalie, PR vers `main` (relue, CI verte).
-2. Tout de suite après : PR `main` → `develop` en merge commit, pour que `develop` contienne le correctif.
+2. Tout de suite après : PR `main` → `develop` en merge commit, pour que `develop` contienne le correctif (même PR de report qu'après une promotion).
