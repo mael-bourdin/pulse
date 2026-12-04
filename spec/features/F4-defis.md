@@ -51,9 +51,9 @@ stateDiagram-v2
 |---|---|
 | `canJoin` et jamais rejoint | Bouton « Rejoindre le défi » |
 | `canJoin` après LEFT | Bouton « Rejoindre à nouveau » |
-| Participation ACTIVE | Bouton « Quitter le défi » |
-| UPCOMING | Information « Ce défi n'a pas encore commencé : l'inscription ouvrira à son lancement. », pas de bouton |
-| CLOSED | Information « Ce défi est terminé : il n'est plus possible de le rejoindre. », pas de bouton |
+| Participation ACTIVE, quel que soit le statut du défi | Bouton « Quitter le défi » (F4-R08) |
+| UPCOMING | Information « Ce défi n'a pas encore commencé : l'inscription ouvrira à son lancement. », pas de bouton pour rejoindre |
+| CLOSED | Information « Ce défi est terminé : il n'est plus possible de le rejoindre. », pas de bouton pour rejoindre |
 
 - **Confirmation** : « Quitter le défi » affiche dans le panneau « Quitter ce défi ? Vous pourrez le rejoindre à nouveau tant qu'il est ouvert. » avec « Oui, quitter » et « Annuler ». « Rejoindre » ne demande pas de confirmation : c'est volontaire et réversible.
 
