@@ -1151,6 +1151,8 @@ dependencies = [
  "chrono",
  "chrono-tz",
  "http-body-util",
+ "pulse-domain",
+ "rust_decimal",
  "serde",
  "serde_json",
  "serde_path_to_error",

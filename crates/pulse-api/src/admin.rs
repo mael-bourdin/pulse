@@ -1,0 +1,131 @@
+//! Défis de l'administration fonctionnelle en base (spec/features/F6-administration.md).
+//!
+//! Les règles viennent de `pulse_domain::admin` ; ce module ne fait que lire et écrire la
+//! table `challenges`. Il ne lit jamais `preferences`, `goals`, `participations` ni
+//! `metrics` (F6-R07). Les routes `/api/v1/admin/challenges`, protégées par le rôle
+//! FUNCTIONAL_ADMIN (F6-R01), s'appuient dessus.
+
+use chrono::NaiveDate;
+use pulse_domain::admin::{FieldIssue, ValidChallenge, check_update};
+use pulse_domain::challenge::ChallengeStatus;
+use rust_decimal::Decimal;
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+use sqlx::{FromRow, PgPool};
+
+use crate::error::{AppError, FieldError};
+
+/// Réponse `Challenge` de spec/api/endpoints.md : jamais `created_by`, jamais rien sur les
+/// participants (F6-R07).
+#[derive(Debug, Clone, PartialEq, Serialize, FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct Challenge {
+    pub challenge_id: String,
+    pub title: String,
+    pub category: String,
+    pub description: String,
+    pub start_date: NaiveDate,
+    pub end_date: NaiveDate,
+    pub target_value: Decimal,
+    pub unit: String,
+    pub status: String,
+}
+
+const COLUMNS: &str = "challenge_id, title, category::text AS category, description, \
+     start_date, end_date, target_value, unit, status::text AS status";
+
+/// Tous les défis, dans l'ordre de création (F6-R02).
+pub async fn list(pool: &PgPool) -> Result<Vec<Challenge>, AppError> {
+    let sql = format!("SELECT {COLUMNS} FROM challenges ORDER BY challenge_id");
+    Ok(sqlx::query_as(&sql).fetch_all(pool).await?)
+}
+
+/// Crée un défi validé (F6-R03). L'identifiant suit la séquence : `chl-007` après le seed.
+pub async fn create(
+    pool: &PgPool,
+    challenge: &ValidChallenge,
+    created_by: &str,
+) -> Result<Challenge, AppError> {
+    let sql = format!(
+        "INSERT INTO challenges (challenge_id, title, category, description, start_date, \
+           end_date, target_value, unit, status, created_by) \
+         VALUES ('chl-' || lpad(nextval('challenge_seq')::text, 3, '0'), $1, $2::category, $3, \
+           $4, $5, $6, $7, $8::challenge_status, $9) \
+         RETURNING {COLUMNS}"
+    );
+    Ok(sqlx::query_as(&sql)
+        .bind(&challenge.title)
+        .bind(label(challenge.category))
+        .bind(&challenge.description)
+        .bind(challenge.start_date)
+        .bind(challenge.end_date)
+        .bind(challenge.target_value)
+        .bind(challenge.unit.label())
+        .bind(label(challenge.status))
+        .bind(created_by)
+        .fetch_one(pool)
+        .await?)
+}
+
+/// Modifie un défi OPEN ou UPCOMING (F6-R05). Un défi CLOSED reste tel quel : 409
+/// `INVALID_STATE` (F6-R06). Les participations ne sont jamais touchées, même quand le
+/// défi passe à CLOSED.
+pub async fn update(
+    pool: &PgPool,
+    challenge_id: &str,
+    challenge: &ValidChallenge,
+) -> Result<Challenge, AppError> {
+    let mut tx = pool.begin().await?;
+    let current: Option<String> = sqlx::query_scalar(
+        "SELECT status::text FROM challenges WHERE challenge_id = $1 FOR UPDATE",
+    )
+    .bind(challenge_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let current: ChallengeStatus = parse(current.ok_or(AppError::NotFound)?)?;
+    check_update(current).map_err(AppError::InvalidState)?;
+
+    let sql = format!(
+        "UPDATE challenges SET title = $2, category = $3::category, description = $4, \
+           start_date = $5, end_date = $6, target_value = $7, unit = $8, \
+           status = $9::challenge_status \
+         WHERE challenge_id = $1 RETURNING {COLUMNS}"
+    );
+    let updated = sqlx::query_as(&sql)
+        .bind(challenge_id)
+        .bind(&challenge.title)
+        .bind(label(challenge.category))
+        .bind(&challenge.description)
+        .bind(challenge.start_date)
+        .bind(challenge.end_date)
+        .bind(challenge.target_value)
+        .bind(challenge.unit.label())
+        .bind(label(challenge.status))
+        .fetch_one(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(updated)
+}
+
+/// Champs refusés par `validate_challenge` → 400 `VALIDATION_ERROR` avec `details` (F6-R04).
+pub fn validation_error(issues: Vec<FieldIssue>) -> AppError {
+    AppError::Validation(
+        issues
+            .into_iter()
+            .map(|issue| FieldError::new(issue.field, issue.message))
+            .collect(),
+    )
+}
+
+/// Valeur d'énumération telle qu'en JSON et en base (`"HYDRATATION"`, `"OPEN"`).
+fn label<T: Serialize>(value: T) -> String {
+    match serde_json::to_value(value) {
+        Ok(serde_json::Value::String(text)) => text,
+        other => unreachable!("énumération sérialisée en chaîne : {other:?}"),
+    }
+}
+
+fn parse<T: DeserializeOwned>(text: String) -> Result<T, AppError> {
+    serde_json::from_value(serde_json::Value::String(text))
+        .map_err(|e| AppError::Internal(format!("valeur inattendue en base : {e}")))
+}
