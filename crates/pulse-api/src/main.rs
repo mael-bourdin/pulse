@@ -49,12 +49,16 @@ async fn serve(config: Config) -> Result<(), String> {
         .map_err(|e| format!("Impossible d'écouter sur {address} : {e}"))?;
     tracing::info!(%address, "pulse-api démarré");
     let state = AppState::new(pool, config)?;
-    axum::serve(listener, app(state))
-        .with_graceful_shutdown(async {
-            let _ = tokio::signal::ctrl_c().await;
-        })
-        .await
-        .map_err(|e| format!("Serveur arrêté : {e}"))
+    // `ConnectInfo` : IP de la connexion, repli de la limite de connexion (F1-R30).
+    axum::serve(
+        listener,
+        app(state).into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .with_graceful_shutdown(async {
+        let _ = tokio::signal::ctrl_c().await;
+    })
+    .await
+    .map_err(|e| format!("Serveur arrêté : {e}"))
 }
 
 async fn migrate(config: &Config) -> Result<(), String> {

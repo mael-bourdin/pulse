@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use axum::Router;
 use axum::extract::Request;
+use axum::extract::connect_info::MockConnectInfo;
 use axum::http::{StatusCode, header};
 use axum::middleware::from_fn_with_state;
 use axum::response::IntoResponse;
@@ -18,7 +19,7 @@ use pulse_api::auth_client::{AuthClient, Identity, Role};
 use pulse_api::config::Config;
 use pulse_api::error::AppError;
 use pulse_api::session::{CurrentUser, require_role};
-use pulse_api::{AppState, pool};
+use pulse_api::{AppState, app, pool};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -339,7 +340,13 @@ fn admin_json() -> Value {
 }
 
 fn state(auth_service_url: &str, cookie_secure: bool) -> AppState {
-    let config = Config {
+    let mut config = config(auth_service_url);
+    config.cookie_secure = cookie_secure;
+    state_from(config)
+}
+
+fn config(auth_service_url: &str) -> Config {
+    Config {
         database_url: String::new(),
         port: 0,
         web_dist_dir: "inutile".into(),
@@ -348,9 +355,12 @@ fn state(auth_service_url: &str, cookie_secure: bool) -> AppState {
         auth_timeout_ms: TIMEOUT.as_millis() as u64,
         login_rate_limit_per_min: 5,
         trust_proxy: false,
-        cookie_secure,
+        cookie_secure: false,
         commit: "test".into(),
-    };
+    }
+}
+
+fn state_from(config: Config) -> AppState {
     // Pool paresseux : ces tests n'ouvrent aucune connexion.
     let pool = pool("postgres://localhost/inutilisee").unwrap();
     AppState::new(pool, config).unwrap()
@@ -564,4 +574,305 @@ async fn acc_sec_04_current_user_sans_couche_500() {
     assert_eq!(got.status, StatusCode::INTERNAL_SERVER_ERROR);
     assert_eq!(code(&got), "INTERNAL_ERROR");
     assert!(calls.lock().unwrap().is_empty());
+}
+
+// --- Connexion, session et déconnexion (F1-E) ---
+
+const ALEX_LOGIN: &str =
+    r#"{"email":"alex.martin@demo.healthaicoach.fr","password":"DemoPassword!"}"#;
+
+/// Application complète, connexion TCP simulée depuis 10.0.0.1.
+fn full_app(config: Config) -> Router {
+    app(state_from(config)).layer(MockConnectInfo(std::net::SocketAddr::from((
+        [10, 0, 0, 1],
+        40000,
+    ))))
+}
+
+async fn send(app: &Router, request: axum::http::Request<axum::body::Body>) -> Got {
+    let response = app.clone().oneshot(request).await.unwrap();
+    let status = response.status();
+    let set_cookie = response
+        .headers()
+        .get(header::SET_COOKIE)
+        .map(|value| value.to_str().unwrap().to_owned());
+    let bytes = response.into_body().collect().await.unwrap().to_bytes();
+    Got {
+        status,
+        set_cookie,
+        body: String::from_utf8(bytes.to_vec()).unwrap(),
+    }
+}
+
+fn post_session() -> axum::http::request::Builder {
+    axum::http::Request::post("/api/v1/session").header(header::CONTENT_TYPE, "application/json")
+}
+
+async fn login(app: &Router, body: &str) -> Got {
+    let request = post_session()
+        .body(axum::body::Body::from(body.to_owned()))
+        .unwrap();
+    send(app, request).await
+}
+
+#[tokio::test]
+async fn acc_auth_12_contexte_utilisateur() {
+    let (url, calls) = fake_service(reply(200, login_json()), reply(200, identity_json())).await;
+    let app = full_app(config(&url));
+    let expected = json!({
+        "user": {
+            "userId": "usr-10027",
+            "displayName": "Alex Martin",
+            "email": "alex.martin@demo.healthaicoach.fr",
+            "role": "USER"
+        }
+    });
+
+    let got = login(&app, ALEX_LOGIN).await;
+    assert_eq!(got.status, StatusCode::OK);
+    assert_eq!(serde_json::from_str::<Value>(&got.body).unwrap(), expected);
+    // Le jeton n'est que dans le cookie httpOnly, jamais dans le corps (F1-R24).
+    assert!(!got.body.contains("jeton-opaque"));
+    assert_eq!(
+        got.set_cookie.as_deref(),
+        Some("pulse_session=jeton-opaque; HttpOnly; SameSite=Strict; Path=/; Max-Age=3600")
+    );
+
+    // Au rechargement, GET /session rétablit la session à partir du cookie (F1-R25, F1-R42).
+    let got = call(&app, "/api/v1/session", Some("pulse_session=jeton-opaque")).await;
+    assert_eq!(got.status, StatusCode::OK);
+    assert_eq!(serde_json::from_str::<Value>(&got.body).unwrap(), expected);
+    assert_eq!(
+        *calls.lock().unwrap(),
+        [
+            ("/api/v1/auth/login".to_owned(), None),
+            (
+                "/api/v1/auth/me".to_owned(),
+                Some("Bearer jeton-opaque".to_owned())
+            ),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn acc_auth_12_cookie_secure_en_ligne() {
+    let (url, _) = fake_service(reply(200, login_json()), reply(200, identity_json())).await;
+    let mut config = config(&url);
+    config.cookie_secure = true;
+    let got = login(&full_app(config), ALEX_LOGIN).await;
+    assert!(got.set_cookie.unwrap().ends_with("; Max-Age=3600; Secure"));
+}
+
+#[tokio::test]
+async fn acc_auth_16_get_session_sans_cookie() {
+    let (url, calls) = fake_service(reply(200, login_json()), reply_503()).await;
+    let app = full_app(config(&url));
+    let got = call(&app, "/api/v1/session", None).await;
+    assert_eq!(got.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(code(&got), "UNAUTHENTICATED");
+    let got = call(&app, "/api/v1/session", Some("pulse_session=jeton-opaque")).await;
+    assert_eq!(code(&got), "AUTH_UNAVAILABLE");
+    assert_eq!(
+        calls.lock().unwrap().len(),
+        1,
+        "un seul appel, celui avec cookie"
+    );
+}
+
+#[tokio::test]
+async fn acc_sec_03_connexion_invalide_400() {
+    let (url, calls) = fake_service(reply(200, login_json()), reply(200, identity_json())).await;
+    // Limite relevée : ce test enchaîne plus de 5 essais depuis la même IP.
+    let mut config = config(&url);
+    config.login_rate_limit_per_min = 100;
+    let app = full_app(config);
+    let email = "alex.martin@demo.healthaicoach.fr";
+    let long_email = format!("{}@demo.fr", "a".repeat(247)); // 255 caractères
+    let cases = [
+        "{}".to_owned(),
+        "pas du json".to_owned(),
+        "[1, 2]".to_owned(),
+        json!({ "email": email }).to_string(),
+        json!({ "password": "x" }).to_string(),
+        json!({ "email": "", "password": "x" }).to_string(),
+        json!({ "email": "   ", "password": "x" }).to_string(),
+        json!({ "email": email, "password": "   " }).to_string(),
+        json!({ "email": 42, "password": "x" }).to_string(),
+        json!({ "email": long_email, "password": "x" }).to_string(),
+        json!({ "email": email, "password": "é".repeat(201) }).to_string(),
+    ];
+    for body in cases {
+        let got = login(&app, &body).await;
+        assert_eq!(got.status, StatusCode::BAD_REQUEST, "{body}");
+        assert_eq!(
+            serde_json::from_str::<Value>(&got.body).unwrap(),
+            json!({
+                "code": "LOGIN_INVALID_REQUEST",
+                "message": "Veuillez renseigner votre adresse e-mail et votre mot de passe."
+            }),
+            "{body}"
+        );
+    }
+    assert!(
+        calls.lock().unwrap().is_empty(),
+        "service appelé sur un corps invalide"
+    );
+
+    // Bornes incluses (comptées en caractères) et clé supplémentaire tolérée.
+    let at_limit = json!({
+        "email": format!("{}@demo.fr", "a".repeat(246)), // 254 caractères
+        "password": "é".repeat(200),
+        "remember": true
+    });
+    assert_eq!(
+        login(&app, &at_limit.to_string()).await.status,
+        StatusCode::OK
+    );
+}
+
+#[tokio::test]
+async fn acc_sec_03_connexion_415_413() {
+    let (url, calls) = fake_service(reply(200, login_json()), reply(200, identity_json())).await;
+    let app = full_app(config(&url));
+    let request = axum::http::Request::post("/api/v1/session")
+        .header(header::CONTENT_TYPE, "text/plain")
+        .body(axum::body::Body::from(ALEX_LOGIN))
+        .unwrap();
+    let got = send(&app, request).await;
+    assert_eq!(got.status, StatusCode::UNSUPPORTED_MEDIA_TYPE);
+    assert_eq!(code(&got), "UNSUPPORTED_MEDIA_TYPE");
+
+    let big = json!({ "email": "a@b.c", "password": "x".repeat(20_000) }).to_string();
+    let got = login(&app, &big).await;
+    assert_eq!(got.status, StatusCode::PAYLOAD_TOO_LARGE);
+    assert_eq!(code(&got), "PAYLOAD_TOO_LARGE");
+    assert!(calls.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn acc_sec_06_connexion_codes_distincts() {
+    let error = json!({ "code": "X", "message": "x" });
+    for (status, code_attendu, message) in [
+        (
+            400,
+            "LOGIN_INVALID_REQUEST",
+            "Veuillez renseigner votre adresse e-mail et votre mot de passe.",
+        ),
+        (
+            401,
+            "LOGIN_INVALID_CREDENTIALS",
+            "Adresse e-mail ou mot de passe incorrect.",
+        ),
+        (
+            403,
+            "ACCOUNT_DISABLED",
+            "Ce compte n'est pas autorisé à accéder à PULSE. Contactez votre référent HealthAI Coach.",
+        ),
+        (
+            503,
+            "AUTH_UNAVAILABLE",
+            "Le service de connexion est momentanément indisponible.",
+        ),
+    ] {
+        let (url, _) =
+            fake_service(reply(status, error.clone()), reply(200, identity_json())).await;
+        let got = login(&full_app(config(&url)), ALEX_LOGIN).await;
+        assert_eq!(got.status.as_u16(), status);
+        assert_eq!(
+            serde_json::from_str::<Value>(&got.body).unwrap(),
+            json!({ "code": code_attendu, "message": message })
+        );
+        assert_eq!(got.set_cookie, None, "aucun cookie sur un échec");
+    }
+}
+
+#[tokio::test]
+async fn f1_r27_deconnexion_204() {
+    let (url, calls) = fake_service(reply(200, login_json()), reply(200, identity_json())).await;
+    let app = full_app(config(&url));
+    let request = axum::http::Request::delete("/api/v1/session")
+        .header(header::COOKIE, "pulse_session=jeton-opaque")
+        .body(axum::body::Body::empty())
+        .unwrap();
+    let got = send(&app, request).await;
+    assert_eq!(got.status, StatusCode::NO_CONTENT);
+    assert_eq!(
+        got.set_cookie.as_deref(),
+        Some("pulse_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0")
+    );
+    assert!(
+        calls.lock().unwrap().is_empty(),
+        "pas de révocation dans le contrat"
+    );
+}
+
+fn login_from(real_ip: &str, forwarded_for: &str) -> axum::http::Request<axum::body::Body> {
+    post_session()
+        .header("x-real-ip", real_ip)
+        .header("x-forwarded-for", forwarded_for)
+        .body(axum::body::Body::from(ALEX_LOGIN))
+        .unwrap()
+}
+
+#[tokio::test]
+async fn acc_auth_05_limite_ip_non_contournable() {
+    let (url, _) = fake_service(reply(200, login_json()), reply(200, identity_json())).await;
+    let mut config = config(&url);
+    config.trust_proxy = true;
+    config.login_rate_limit_per_min = 1;
+    let app = full_app(config);
+    // Même client derrière le proxy (même X-Real-IP), X-Forwarded-For inventé et changé.
+    assert_eq!(
+        send(&app, login_from("203.0.113.7", "1.1.1.1"))
+            .await
+            .status,
+        StatusCode::OK
+    );
+    let got = send(&app, login_from("203.0.113.7", "2.2.2.2")).await;
+    assert_eq!(got.status, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(code(&got), "TOO_MANY_ATTEMPTS");
+    // Un autre client n'est pas bloqué.
+    assert_eq!(
+        send(&app, login_from("198.51.100.9", "1.1.1.1"))
+            .await
+            .status,
+        StatusCode::OK
+    );
+}
+
+#[tokio::test]
+async fn acc_auth_05_x_real_ip_ignore_sans_proxy() {
+    // TRUST_PROXY=false : seule l'IP de la connexion compte, les en-têtes sont ignorés.
+    let (url, _) = fake_service(reply(200, login_json()), reply(200, identity_json())).await;
+    let mut config = config(&url);
+    config.login_rate_limit_per_min = 1;
+    let app = full_app(config);
+    assert_eq!(
+        send(&app, login_from("203.0.113.7", "1.1.1.1"))
+            .await
+            .status,
+        StatusCode::OK
+    );
+    let got = send(&app, login_from("198.51.100.9", "2.2.2.2")).await;
+    assert_eq!(got.status, StatusCode::TOO_MANY_REQUESTS);
+}
+
+#[tokio::test]
+async fn acc_gen_06_limite_429_json() {
+    let (url, _) = fake_service(reply(200, login_json()), reply(200, identity_json())).await;
+    let mut config = config(&url);
+    config.login_rate_limit_per_min = 1;
+    let app = full_app(config);
+    login(&app, ALEX_LOGIN).await;
+    let got = login(&app, ALEX_LOGIN).await;
+    assert_eq!(got.status, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(
+        serde_json::from_str::<Value>(&got.body).unwrap(),
+        json!({ "code": "TOO_MANY_ATTEMPTS", "message": "Trop de tentatives. Réessayez dans une minute." })
+    );
+    // Seul POST est limité : GET /session répond toujours.
+    for _ in 0..3 {
+        let got = call(&app, "/api/v1/session", None).await;
+        assert_eq!(code(&got), "UNAUTHENTICATED");
+    }
 }
