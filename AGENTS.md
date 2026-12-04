@@ -22,5 +22,5 @@ PULSE V1 (HealthAI Coach), projet MSPR de 4 personnes : réécriture en Rust (Ax
 ## Après le travail
 
 - Dire quel ticket a avancé et ce qu'il reste à faire, pour que `tickets.json` et Trello soient mis à jour. `tickets.json` reste tenu par un humain.
-- **Trello** : un agent peut déplacer d'une colonne à l'autre les cartes de la personne qui le lui demande, après sa confirmation, en suivant [spec/organisation.md](spec/organisation.md) (Colonnes). Il ne touche pas aux cartes des autres, ne crée, n'archive ni ne supprime aucune carte et ne modifie pas leur contenu.
+- **Trello** : un agent peut déplacer d'une colonne à l'autre les cartes de la personne qui le lui demande, après sa confirmation, avec les accès de cette personne (jamais un jeton commun, jamais un jeton dans le dépôt ou un journal). Il ne fait que les déplacements que cette personne a le droit de faire selon [spec/organisation.md](spec/organisation.md) (Colonnes, « Qui la déplace »), vérifie les conditions d'entrée de la colonne (PR hors brouillon et CI verte pour « En revue », 2 cartes au plus « En cours ») et signale au lieu de forcer. Il ne crée, n'archive ni ne supprime aucune carte et ne modifie pas leur contenu.
 - Lancer les vérifications locales avant de proposer un commit (`make check` dès que le socle Rust existe).
