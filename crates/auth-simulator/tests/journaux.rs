@@ -74,8 +74,13 @@ async fn acc_auth_09_journaux_sans_secret() {
     let (status, _) = login(&app, json!({ "email": ALEX.0, "password": "Mauvais!" })).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
     // Mot de passe envoyé en nombre : Axum le recopierait dans son journal de rejet.
-    let (status, _) = login(&app, json!({ "email": ALEX.0, "password": 12345678 })).await;
-    assert!(status.is_client_error());
+    // Mot de passe d'un mauvais type : ni le journal ni la réponse ne doivent le recopier.
+    for password in [json!(12345678), json!(true)] {
+        let (status, body) = login(&app, json!({ "email": ALEX.0, "password": password })).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert!(!body.contains("12345678"), "valeur renvoyée : {body}");
+        assert!(body.contains("AUTH_BAD_REQUEST"), "{body}");
+    }
 
     let logs = String::from_utf8(capture.0.lock().unwrap().clone()).unwrap();
     assert!(logs.contains("requête"), "rien n'a été capturé : {logs}");

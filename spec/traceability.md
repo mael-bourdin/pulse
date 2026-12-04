@@ -34,13 +34,13 @@ Mettre le statut à jour dans la PR qui fait passer le test.
 |---|---|---|---|---|
 | ACC-AUTH-01 | F1-R01 | I | `sim` : `acc_auth_02_endpoints_exposes`, `acc_auth_02_me_expose` | fait |
 | ACC-AUTH-02 | F1-R01 | I | `sim` : `acc_auth_02_endpoints_exposes`, `acc_auth_02_me_expose` | fait |
-| ACC-AUTH-03 | F1-R03 | I | `sim` : `acc_auth_03_login_200_structure_contrat`, `acc_auth_03_cles_supplementaires_ignorees` | fait |
-| ACC-AUTH-04 | F1-R04 | I | `sim` : `acc_auth_04_requete_invalide_400`, `acc_auth_04_type_incorrect_400`, `acc_auth_04_champ_manquant_400`, `acc_auth_04_sans_content_type_400`, `acc_auth_04_corps_trop_gros_400` | fait |
+| ACC-AUTH-03 | F1-R03 | I | `sim` : `acc_auth_03_login_200_structure_contrat` | fait |
+| ACC-AUTH-04 | F1-R04 | I | `sim` : `acc_auth_04_requete_invalide_400`, `acc_auth_04_cles_supplementaires_ignorees`, `acc_auth_04_type_incorrect_400`, `acc_auth_04_champ_manquant_400`, `acc_auth_04_sans_content_type_400`, `acc_auth_04_corps_trop_gros_400` | fait |
 | ACC-AUTH-05 | F1-R05, F1-R22, F1-R30 | I + E2E | `sim` : `acc_auth_05_401_identique_adresse_connue_ou_non` ; `api/f1_session`, `e2e/rec-02` | `sim` fait, API et E2E à faire |
 | ACC-AUTH-06 | F1-R06, F1-R22 | I + E2E | `sim` : `acc_auth_06_compte_desactive_403` ; `api/f1_session`, `e2e/rec-03` | `sim` fait, API et E2E à faire |
 | ACC-AUTH-07 | F1-R07, F1-R12, F1-R22, F1-R26 | I + E2E | `sim` : `acc_auth_07_indisponibilite_503`, `acc_auth_07_pilotage_protege` ; `api/f1_session`, `e2e/rec-04` | `sim` fait, API et E2E à faire |
 | ACC-AUTH-08 | F1-R08, F1-R09, F1-R25 | U + I + E2E | `sim` : `acc_auth_08_jeton_me`, `acc_auth_08_en_tete_non_bearer_401`, `acc_auth_08_jeton_opaque_unique`, `acc_auth_08_compte_devenu_desactive_403`, `acc_auth_08_jeton_lie_a_son_utilisateur`, `acc_auth_08_jeton_expire`, `acc_auth_08_duree_de_vie_nulle_refusee` ; `api/f1_session`, `e2e/rec-05` | `sim` fait, API et E2E à faire |
-| ACC-AUTH-09 | F1-R02, F1-R10 | U + I | `sim` : `acc_auth_09_jamais_de_mot_de_passe`, `acc_auth_09_hash_users_ne_garde_que_des_haches`, `acc_auth_09_hash_users_refuse_un_mot_de_passe_vide`, `acc_auth_09_journaux_sans_secret` (journal capturé au niveau `trace`) | fait |
+| ACC-AUTH-09 | F1-R02, F1-R10 | U + I | `sim` : `acc_auth_09_jamais_de_mot_de_passe`, `acc_auth_09_hash_users_ne_garde_que_des_haches`, `acc_auth_09_hash_users_refuse_un_mot_de_passe_vide`, `acc_auth_09_journaux_sans_secret` (journal capturé au niveau `trace`, et réponse sans la valeur reçue) | fait |
 | ACC-AUTH-10 | F1-R20 | I + R | `api/f1_session` | à faire |
 | ACC-AUTH-11 | F1-R20 | I | `api/f1_session` | à faire |
 | ACC-AUTH-12 | F1-R24, F1-R25 | I | `api/f1_session` | à faire |
@@ -84,7 +84,7 @@ goal-004 appartient à Samira, goal-006 à Chloé : ces cas se testent avec leur
 | ACC-CHAL-02 | F4-R01, écran `/defis` | I + E2E | `api/f4_challenges`, `e2e/rec-09` | à faire |
 | ACC-CHAL-03 | F4-R03, F4-R04 | I | `api/f4_challenges` | à faire |
 | ACC-CHAL-04 | F4-R04 | I | `api/f4_challenges` | à faire |
-| ACC-CHAL-05 | F4-R06 | U + I | `dom/challenge`, `api/f4_challenges` | U faits, I à faire |
+| ACC-CHAL-05 | F4-R06 | U + I | `dom/challenge`, `api/schema` (`acc_chal_05_une_seule_participation_active_en_base`), `api/f4_challenges` | U et base faits, route à faire |
 | ACC-CHAL-06 | F4-R05 | U + I | `dom/challenge`, `api/f4_challenges` (chl-004 CLOSED et chl-003 UPCOMING → 409 `CHALLENGE_NOT_JOINABLE`, chacun avec son message) | U faits, I à faire |
 | ACC-CHAL-07 | F4-R08 | U + I | `dom/challenge`, `api/f4_challenges` | U faits, I à faire |
 | ACC-CHAL-08 | F4-R09 | I | `api/f4_challenges` | à faire |

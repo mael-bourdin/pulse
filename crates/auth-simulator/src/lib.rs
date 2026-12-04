@@ -235,9 +235,12 @@ async fn login(
         .map_or(&state.0.dummy_hash, |u| &u.password_hash)
         .clone();
     let password = password.to_owned();
-    let verified = tokio::task::spawn_blocking(move || users::verify_password(&hash, &password))
-        .await
-        .unwrap_or(false);
+    // Une panique d'Argon2 est une erreur interne (500), jamais un refus d'identifiants.
+    let Ok(verified) =
+        tokio::task::spawn_blocking(move || users::verify_password(&hash, &password)).await
+    else {
+        return internal_error();
+    };
 
     let Some(user) = user.filter(|_| verified) else {
         return error(
