@@ -9,14 +9,15 @@
 //!     .route_layer(from_fn_with_state((state.clone(), Role::User), session::require_role))
 //! ```
 //!
-//! Axum ne protège pas une route ajoutée après `route_layer`. La couche appelle `/me` une
+//! La couche vérifie aussi l'origine des écritures (F1-R29). Axum ne protège pas une route
+//! ajoutée après `route_layer`. La couche appelle `/me` une
 //! seule fois et range l'utilisateur dans les extensions ; le handler le lit avec
 //! l'extracteur [`CurrentUser`], qui ne rappelle jamais le service.
 
 use axum::extract::{FromRequestParts, Request, State};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
-use axum::middleware::Next;
+use axum::middleware::{Next, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use axum::{Json, Router};
@@ -99,13 +100,48 @@ async fn authenticate(state: &AppState, headers: &HeaderMap) -> Result<Identity,
     }
 }
 
-/// Couche d'un groupe de routes : session valide **et** rôle attendu (`RequireRole<User>` sur
+/// Écritures (`POST`, `PUT`, `PATCH`, `DELETE`) : l'en-tête `Origin` doit être exactement
+/// une des `ALLOWED_ORIGINS`, sinon 403 `ORIGIN_REJECTED` ; absent, il est refusé aussi
+/// (F1-R29, ADR-11). Les lectures ne sont pas contrôlées.
+fn check_origin(state: &AppState, request: &Request) -> Result<(), AppError> {
+    let write = matches!(
+        *request.method(),
+        Method::POST | Method::PUT | Method::PATCH | Method::DELETE
+    );
+    if !write {
+        return Ok(());
+    }
+    let origin = request
+        .headers()
+        .get(header::ORIGIN)
+        .and_then(|value| value.to_str().ok());
+    match origin {
+        Some(origin) if state.config.allowed_origins.iter().any(|o| o == origin) => Ok(()),
+        _ => Err(AppError::OriginRejected),
+    }
+}
+
+/// Contrôle d'origine seul, pour `/session` : les groupes protégés l'ont déjà dans
+/// [`require_role`].
+async fn require_origin(State(state): State<AppState>, request: Request, next: Next) -> Response {
+    match check_origin(&state, &request) {
+        Ok(()) => next.run(request).await,
+        Err(error) => error.into_response(),
+    }
+}
+
+/// Couche d'un groupe de routes : origine des écritures, session valide **et** rôle attendu (`RequireRole<User>` sur
 /// `/me/*`, `RequireRole<Admin>` sur `/admin/*`). À poser avec `route_layer`, en dernier.
 pub async fn require_role(
     State((state, role)): State<(AppState, Role)>,
     mut request: Request,
     next: Next,
 ) -> Response {
+    // Origine d'abord : une requête forgée depuis un autre site est refusée sans appeler
+    // le service d'auth (endpoints.md → Ordre des contrôles, étape 3).
+    if let Err(error) = check_origin(&state, &request) {
+        return error.into_response();
+    }
     let identity = match authenticate(&state, request.headers()).await {
         Ok(identity) => identity,
         Err(response) => return response,
@@ -174,6 +210,9 @@ pub fn routes(state: &AppState) -> Router<AppState> {
     });
     Router::new()
         .route("/session", post(login).get(current).delete(logout))
+        // Le dernier `route_layer` est le plus extérieur : la limite (429) passe avant
+        // l'origine (403), comme dans l'ordre des contrôles.
+        .route_layer(from_fn_with_state(state.clone(), require_origin))
         .route_layer(limit)
 }
 
