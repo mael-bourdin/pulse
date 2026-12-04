@@ -90,7 +90,7 @@ async fn acc_auth_03_login_200_structure_contrat() {
 }
 
 #[tokio::test]
-async fn acc_auth_03_cles_supplementaires_ignorees() {
+async fn acc_auth_04_cles_supplementaires_ignorees() {
     let app = simulator();
     let (status, _, _) = login(
         &app,

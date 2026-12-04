@@ -7,6 +7,7 @@ mod users;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use axum::extract::rejection::JsonRejection;
 use axum::extract::{Request, State};
 use axum::http::StatusCode;
 use axum::middleware::{self, Next};
@@ -152,7 +153,15 @@ fn internal_error() -> Response {
 }
 
 /// `POST /api/v1/auth/login` (HAC-API-001 §4, F1-R03, F1-R05, F1-R06).
-async fn login(State(state): State<AppState>, Json(request): Json<LoginRequest>) -> Response {
+async fn login(
+    State(state): State<AppState>,
+    payload: Result<Json<LoginRequest>, JsonRejection>,
+) -> Response {
+    // Le rejet d'Axum recopierait la valeur reçue dans un 422 texte, mot de passe compris
+    // (F1-R10) : tout corps inexploitable donne le 400 du contrat.
+    let Ok(Json(request)) = payload else {
+        return bad_request();
+    };
     let email = request.email.trim();
     if email.is_empty() || request.password.trim().is_empty() {
         return bad_request();
@@ -163,9 +172,12 @@ async fn login(State(state): State<AppState>, Json(request): Json<LoginRequest>)
         .map_or(&state.0.dummy_hash, |u| &u.password_hash)
         .clone();
     let password = request.password;
-    let verified = tokio::task::spawn_blocking(move || users::verify_password(&hash, &password))
-        .await
-        .unwrap_or(false);
+    // Une panique d'Argon2 est une erreur interne (500), jamais un refus d'identifiants.
+    let Ok(verified) =
+        tokio::task::spawn_blocking(move || users::verify_password(&hash, &password)).await
+    else {
+        return internal_error();
+    };
 
     let Some(user) = user.filter(|_| verified) else {
         return error(
