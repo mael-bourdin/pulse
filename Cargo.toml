@@ -27,4 +27,5 @@ serde_path_to_error = "0.1"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["json", "env-filter"] }
 http-body-util = "0.1"
+tower_governor = { version = "0.8", default-features = false, features = ["axum"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }

@@ -1,6 +1,7 @@
 //! Serveur PULSE : API `/api/v1` et site React compilé, sur la même origine (spec/architecture.md).
 
 pub mod auth_client;
+pub mod client_ip;
 pub mod config;
 pub mod error;
 pub mod session;
@@ -82,7 +83,7 @@ pub fn app(state: AppState) -> Router {
 
     Router::new()
         .route("/health", get(health))
-        .nest("/api/v1", api())
+        .nest("/api/v1", api(&state))
         .method_not_allowed_fallback(|| async { AppError::MethodNotAllowed })
         .fallback_service(site)
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
@@ -114,8 +115,9 @@ pub fn app(state: AppState) -> Router {
 }
 
 /// Routes `/api/v1`. Les fonctionnalités F1 à F6 s'y ajoutent.
-fn api() -> Router<AppState> {
+fn api(state: &AppState) -> Router<AppState> {
     Router::new()
+        .merge(session::routes(state))
         .method_not_allowed_fallback(|| async { AppError::MethodNotAllowed })
         .fallback(|| async { AppError::NotFound })
 }
