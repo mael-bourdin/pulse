@@ -6,7 +6,7 @@
 
 use std::time::Duration;
 
-use auth_simulator::{AppState, app, load_users, log_filter};
+use auth_simulator::{AppState, Config, app, load_users, log_filter};
 use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
@@ -60,7 +60,13 @@ async fn acc_auth_09_journaux_sans_secret() {
         .finish();
     let _guard = tracing::subscriber::set_default(subscriber);
 
-    let app = app(AppState::new(load_users().unwrap(), Duration::from_secs(3600)).unwrap());
+    let config = Config {
+        port: 0,
+        token_ttl: Duration::from_secs(3600),
+        unavailable: false,
+        control_token: None,
+    };
+    let app = app(AppState::new(load_users().unwrap(), &config).unwrap());
     let (status, body) = login(&app, json!({ "email": ALEX.0, "password": ALEX.1 })).await;
     assert_eq!(status, StatusCode::OK);
     let body: Value = serde_json::from_str(&body).unwrap();
