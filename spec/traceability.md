@@ -80,14 +80,14 @@ goal-004 appartient à Samira, goal-006 à Chloé : ces cas se testent avec leur
 
 | Critère | Exigences | Niveau | Fichier | Statut |
 |---|---|---|---|---|
-| ACC-CHAL-01 | F4-R01 | I | `api/f4_challenges` | à faire |
+| ACC-CHAL-01 | F4-R01 | I | `api/f4_challenges` | en cours (données faites, route à faire) |
 | ACC-CHAL-02 | F4-R01, écran `/defis` | I + E2E | `api/f4_challenges`, `e2e/rec-09` | à faire |
-| ACC-CHAL-03 | F4-R03, F4-R04 | I | `api/f4_challenges` | à faire |
+| ACC-CHAL-03 | F4-R03, F4-R04 | I | `api/f4_challenges` | en cours (données faites, route à faire) |
 | ACC-CHAL-04 | F4-R04 | I | `api/f4_challenges` | à faire |
-| ACC-CHAL-05 | F4-R06 | U + I | `dom/challenge`, `api/schema` (`acc_chal_05_une_seule_participation_active_en_base`), `api/f4_challenges` | U et base faits, route à faire |
-| ACC-CHAL-06 | F4-R05 | U + I | `dom/challenge`, `api/f4_challenges` (chl-004 CLOSED et chl-003 UPCOMING → 409 `CHALLENGE_NOT_JOINABLE`, chacun avec son message) | U faits, I à faire |
-| ACC-CHAL-07 | F4-R08 | U + I | `dom/challenge`, `api/f4_challenges` | U faits, I à faire |
-| ACC-CHAL-08 | F4-R09 | I | `api/f4_challenges` | à faire |
+| ACC-CHAL-05 | F4-R06 | U + I | `dom/challenge`, `api/schema` (`acc_chal_05_une_seule_participation_active_en_base`), `api/f4_challenges` | U, base et données faits, route à faire |
+| ACC-CHAL-06 | F4-R05 | U + I | `dom/challenge`, `api/f4_challenges` (chl-004 CLOSED et chl-003 UPCOMING → 409 `CHALLENGE_NOT_JOINABLE`, chacun avec son message) | U et données faits, route à faire |
+| ACC-CHAL-07 | F4-R08 | U + I | `dom/challenge`, `api/f4_challenges` | U et données faits, route à faire |
+| ACC-CHAL-08 | F4-R09 | I | `api/f4_challenges` | en cours (données faites, route à faire) |
 
 ## F5 — Progression (ACC-PROG)
 
@@ -155,10 +155,10 @@ Ces exigences ne viennent d'aucun critère ACC ni scénario REC. Leur test porte
 | F2-R07 aucune préférence | `f2_r07_sans_preferences` : base sans pref-001 ; `GET` → 404, `PUT` → 200, puis `GET` → 200 avec les valeurs envoyées | I | `api/f2_preferences` | à faire |
 | F2-R08 `participationDefis` sans effet | `f2_r08_participation_defis_sans_effet` : Alex passe `participationDefis` à `false` ; chl-005 garde `canJoin: true` et peut être rejoint | I | `api/f2_preferences` | à faire |
 | F3-R09 pourcentage | `f3_r09_pourcentage_plafonne` : goal-001 (6250 / 8000) → 78 ; goal-002 (7,1 / 7,5) → 95 ; goal-006 (165 / 150) → 100, dépassement accepté | U | `dom/goal` | fait |
-| F4-R02 participation exposée | `f4_r02_ma_participation` (Alex) : chl-001 → participation ACTIVE (part-001), `canJoin: false` ; chl-002 → LEFT (part-006), `canJoin: true` ; chl-004 → COMPLETED (part-007), `canJoin: false` ; chl-005 → `null`, `canJoin: true` ; chl-003 → `null`, `canJoin: false` | I | `dom/challenge` (`f4_r02_*`), `api/f4_challenges` | en cours (domaine fait) |
-| F4-R07 rejoindre après LEFT | `f4_r07_rejoindre_apres_left` (ADR-20) : Alex rejoint chl-002 → 200 et une **nouvelle** participation ACTIVE (part-011, `progressValue` 0) ; part-006 reste LEFT en base | I | `api/f4_challenges` | à faire |
-| F4-R10 défi inconnu | `f4_r10_defi_inconnu` : `GET`, `join` et `leave` sur `chl-999` → 404 `NOT_FOUND` | I | `api/f4_challenges` | à faire |
-| F4-R11 statut jamais calculé | `f4_r11_statut_jamais_calcule` : avec une date du jour après la fin de chl-001 (2026-02-28), chl-001 reste OPEN et Mehdi le rejoint → 200 ; chl-003 reste UPCOMING | I | `api/f4_challenges` | à faire |
+| F4-R02 participation exposée | `f4_r02_ma_participation` (Alex) : chl-001 → participation ACTIVE (part-001), `canJoin: false` ; chl-002 → LEFT (part-006), `canJoin: true` ; chl-004 → COMPLETED (part-007), `canJoin: false` ; chl-005 → `null`, `canJoin: true` ; chl-003 → `null`, `canJoin: false` | I | `dom/challenge` (`f4_r02_*`), `api/f4_challenges` | en cours (domaine et données faits) |
+| F4-R07 rejoindre après LEFT | `f4_r07_rejoindre_apres_left` (ADR-20) : Alex rejoint chl-002 → 200 et une **nouvelle** participation ACTIVE (part-011, `progressValue` 0) ; part-006 reste LEFT en base | I | `api/f4_challenges` | en cours (données faites, route à faire) |
+| F4-R10 défi inconnu | `f4_r10_defi_inconnu` : `GET`, `join` et `leave` sur `chl-999` → 404 `NOT_FOUND` | I | `api/f4_challenges` | en cours (données faites, route à faire) |
+| F4-R11 statut jamais calculé | `f4_r11_statut_jamais_calcule` : avec une date du jour après la fin de chl-001 (2026-02-28), chl-001 reste OPEN et Mehdi le rejoint → 200 ; chl-003 reste UPCOMING | I | `api/f4_challenges` | en cours (données faites, route à faire) |
 | F5-R06 aucune comparaison | Revue de `ProgressSummary` et de `/progression` : ni classement, ni moyenne, ni nombre de participants. L'absence de données d'autrui est testée par ACC-PROG-03 | R | — | à faire |
 | F6-R06 défi CLOSED en lecture seule | `f6_r06_defi_closed_lecture_seule` : `PUT` sur chl-004 → 409 `INVALID_STATE`, défi inchangé ; passer chl-001 à CLOSED laisse part-001, part-002 et part-003 ACTIVE | U + I | `dom/challenge`, `api/f6_admin` | à faire |
 | TECH-05 santé, en-têtes, site | `tech_05_health_verifie_la_base`, `tech_05_health_503_si_la_base_ne_repond_pas` ([hosting.md](hosting.md) → Healthcheck) ; `tech_05_en_tetes_de_securite`, `tech_05_request_id_toujours_genere_par_le_serveur` ([security.md](security.md) → En-têtes, Journaux) ; `tech_05_site_react_pour_les_autres_chemins` ([architecture.md](architecture.md)) | I | `api/socle` | fait |
