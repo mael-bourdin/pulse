@@ -35,15 +35,21 @@ pub enum ChallengeError {
     NotJoined,
 }
 
-impl fmt::Display for ChallengeError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let message = match self {
+impl ChallengeError {
+    /// Texte affiché à l'utilisateur.
+    pub fn message(self) -> &'static str {
+        match self {
             Self::NotYetStarted => "Ce défi n'a pas encore commencé.",
             Self::Finished => "Ce défi est terminé : il n'est plus possible de le rejoindre.",
             Self::AlreadyJoined => "Vous participez déjà à ce défi.",
             Self::NotJoined => "Vous ne participez pas à ce défi.",
-        };
-        f.write_str(message)
+        }
+    }
+}
+
+impl fmt::Display for ChallengeError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.message())
     }
 }
 
