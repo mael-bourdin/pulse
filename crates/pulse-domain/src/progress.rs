@@ -1,4 +1,6 @@
-//! Synthèse de progression : les indicateurs affichés (spec/features/F5-progression.md).
+//! Synthèse de progression : période, indicateurs et compteurs (spec/features/F5-progression.md).
+
+use crate::challenge::ParticipationStatus;
 
 /// Les 4 indicateurs, dans l'ordre d'affichage : type, libellé et unité (F5-R03).
 const INDICATORS: [(&str, &str, &str); 4] = [
@@ -46,6 +48,25 @@ pub fn indicators<V: Copy>(measures: &[(&str, V)]) -> [Indicator<V>; 4] {
     })
 }
 
+/// Période de la synthèse : celle de la métrique la plus récente (F5-R02).
+///
+/// `periods` contient les couples `(début, fin)` des métriques d'un seul utilisateur. La plus
+/// récente est celle qui finit le plus tard, puis qui commence le plus tard. `None` sans métrique.
+pub fn latest_period<D: Copy + Ord>(periods: &[(D, D)]) -> Option<(D, D)> {
+    periods
+        .iter()
+        .copied()
+        .max_by_key(|&(start, end)| (end, start))
+}
+
+/// Nombre de défis actifs, compté sur les participations d'un seul utilisateur (F5-R04).
+pub fn active_participations(participations: &[ParticipationStatus]) -> usize {
+    participations
+        .iter()
+        .filter(|&&status| status == ParticipationStatus::Active)
+        .count()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -81,5 +102,34 @@ mod tests {
     fn f5_r04_compteurs_de_data_ignores() {
         let values = indicators(&[("CHALLENGES_ACTIVE", 2), ("GOALS_CLOSED", 1)]).map(|i| i.value);
         assert_eq!(values, [None; 4]);
+    }
+
+    #[test]
+    fn f5_r02_periode_la_plus_recente() {
+        let periods = [
+            ("2026-02-02", "2026-02-08"),
+            ("2026-02-09", "2026-02-15"),
+            ("2026-01-26", "2026-02-01"),
+        ];
+        assert_eq!(latest_period(&periods), Some(("2026-02-09", "2026-02-15")));
+    }
+
+    #[test]
+    fn f5_r02_a_fin_egale_le_debut_le_plus_tardif() {
+        let periods = [("2026-02-09", "2026-02-15"), ("2026-02-01", "2026-02-15")];
+        assert_eq!(latest_period(&periods), Some(("2026-02-09", "2026-02-15")));
+    }
+
+    #[test]
+    fn f5_r02_sans_metrique_pas_de_periode() {
+        assert_eq!(latest_period::<u32>(&[]), None);
+    }
+
+    #[test]
+    fn f5_r04_seules_les_participations_actives_comptent() {
+        use crate::challenge::ParticipationStatus::{Active, Completed, Left};
+        // Alex dans DATA : part-001 ACTIVE, part-006 LEFT, part-007 COMPLETED.
+        assert_eq!(active_participations(&[Active, Left, Completed]), 1);
+        assert_eq!(active_participations(&[]), 0);
     }
 }
