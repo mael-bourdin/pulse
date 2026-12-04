@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.0](https://github.com/mael-bourdin/pulse/compare/v0.1.0...v0.2.0) (2026-12-04)
+
+
+### Fonctionnalités
+
+* **api:** date du jour en europe/paris, injectable dans l'état [TECH-07] ([#93](https://github.com/mael-bourdin/pulse/issues/93)) ([9c86dc6](https://github.com/mael-bourdin/pulse/commit/9c86dc64ba91e4e667914940b9020f39f642bf65))
+* **api:** squelette pulse-api, erreurs au format commun, /health et en-têtes [TECH-05] ([#89](https://github.com/mael-bourdin/pulse/issues/89)) ([7466162](https://github.com/mael-bourdin/pulse/commit/74661620325e5aa50f8b2c616e31ce00947d89d2))
+* **db:** schéma initial et commande pulse-api migrate [TECH-03] ([#87](https://github.com/mael-bourdin/pulse/issues/87)) ([d7451fa](https://github.com/mael-bourdin/pulse/commit/d7451fa787658d98238de546d72d18d5b08849a5))
+* **db:** seed hac-data-001 avec pulse-api seed --reset [TECH-04] ([#90](https://github.com/mael-bourdin/pulse/issues/90)) ([4f14383](https://github.com/mael-bourdin/pulse/commit/4f143832941ae8400c7d066d6ade9f59ca37ae20))
+* **goals:** règles du domaine objectifs [F3-R02, F3-R04, F3-R05, F3-R06, F3-R07, F3-R09, F3-R10, F3-R11] ([#95](https://github.com/mael-bourdin/pulse/issues/95)) ([dfc22c9](https://github.com/mael-bourdin/pulse/commit/dfc22c9cde3f6e1a841a4963fd8c8e0ff47de0ba))
+* **web:** squelette react, routes, mise en page et client api [TECH-06] ([#94](https://github.com/mael-bourdin/pulse/issues/94)) ([cef30fb](https://github.com/mael-bourdin/pulse/commit/cef30fb1aa0cfc125340047a7d3c093f436bd5dd))
+
+
+### Specs et documentation
+
+* autoriser les agents à déplacer les cartes trello de leur demandeur ([#104](https://github.com/mael-bourdin/pulse/issues/104)) ([5e8f59d](https://github.com/mael-bourdin/pulse/commit/5e8f59da2110345d7b65b4928bd25e08398a23df))
+* **spec:** report de main dans develop après chaque promotion ([#124](https://github.com/mael-bourdin/pulse/issues/124)) ([ddbc432](https://github.com/mael-bourdin/pulse/commit/ddbc432578ad2fe27364d5818bdf4b3c44e8dbeb))
+
 ## 0.1.0 (2026-12-04)
 
 
