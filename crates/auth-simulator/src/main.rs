@@ -46,11 +46,34 @@ async fn serve() -> Result<(), String> {
         .map_err(|e| format!("port {} indisponible : {e}", config.port))?;
     tracing::info!(port = config.port, "simulateur d'authentification démarré");
     axum::serve(listener, app(state))
-        .with_graceful_shutdown(async {
-            let _ = tokio::signal::ctrl_c().await;
-        })
+        .with_graceful_shutdown(shutdown_signal())
         .await
         .map_err(|e| e.to_string())
+}
+
+/// Ctrl-C en local, `SIGTERM` sur Railway (arrêt à chaque déploiement) : les requêtes
+/// en cours se terminent avant l'arrêt.
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        let _ = tokio::signal::ctrl_c().await;
+    };
+    #[cfg(unix)]
+    let terminate = async {
+        use tokio::signal::unix::{SignalKind, signal};
+        match signal(SignalKind::terminate()) {
+            Ok(mut sigterm) => {
+                sigterm.recv().await;
+            }
+            Err(_) => std::future::pending::<()>().await,
+        }
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+    tokio::select! {
+        () = ctrl_c => {}
+        () = terminate => {}
+    }
+    tracing::info!("arrêt demandé, fin des requêtes en cours");
 }
 
 fn hash_users_command() -> Result<(), String> {
