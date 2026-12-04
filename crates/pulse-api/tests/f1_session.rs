@@ -1,4 +1,5 @@
-//! F1 côté PULSE : client du service d'auth (F1-R20, F1-R22, F1-R23).
+//! F1 côté PULSE : client du service d'auth (F1-R20, F1-R22, F1-R23) et session protégée
+//! (F1-R25, F1-R26, F1-R28).
 //!
 //! `pulse-api` ne dépend pas du simulateur (ADR-12) : ces tests lancent un faux service
 //! HAC-API-001 sur un port libre, qui renvoie la réponse voulue, y compris invalide.
@@ -9,11 +10,17 @@ use std::time::Duration;
 use axum::Router;
 use axum::extract::Request;
 use axum::http::{StatusCode, header};
+use axum::middleware::from_fn_with_state;
 use axum::response::IntoResponse;
+use axum::routing::get;
 use http_body_util::BodyExt;
 use pulse_api::auth_client::{AuthClient, Identity, Role};
+use pulse_api::config::Config;
 use pulse_api::error::AppError;
+use pulse_api::session::{CurrentUser, require_role};
+use pulse_api::{AppState, pool};
 use serde_json::{Value, json};
+use tower::ServiceExt;
 
 const TIMEOUT: Duration = Duration::from_millis(300);
 
@@ -317,4 +324,247 @@ async fn acc_sec_07_auth_injoignable_sans_url() {
     for leak in ["127.0.0.1", port.as_str(), "http", "error", "/api/v1/auth"] {
         assert!(!body.contains(leak), "« {leak} » dans {body}");
     }
+}
+
+// --- Session protégée (F1-D) ---
+
+fn admin_json() -> Value {
+    json!({
+        "userId": "adm-10001",
+        "email": "lea.bernard@demo.healthaicoach.fr",
+        "displayName": "Léa Bernard",
+        "role": "FUNCTIONAL_ADMIN",
+        "accountStatus": "ACTIVE"
+    })
+}
+
+fn state(auth_service_url: &str, cookie_secure: bool) -> AppState {
+    let config = Config {
+        database_url: String::new(),
+        port: 0,
+        web_dist_dir: "inutile".into(),
+        allowed_origins: vec![],
+        auth_service_url: auth_service_url.to_owned(),
+        auth_timeout_ms: TIMEOUT.as_millis() as u64,
+        login_rate_limit_per_min: 5,
+        trust_proxy: false,
+        cookie_secure,
+        commit: "test".into(),
+    };
+    // Pool paresseux : ces tests n'ouvrent aucune connexion.
+    let pool = pool("postgres://localhost/inutilisee").unwrap();
+    AppState::new(pool, config, || {
+        chrono::NaiveDate::from_ymd_opt(2026, 2, 15).unwrap()
+    })
+    .unwrap()
+}
+
+/// Lit deux fois `CurrentUser` : la couche ne doit pourtant appeler `/me` qu'une fois.
+async fn whoami(CurrentUser(first): CurrentUser, CurrentUser(second): CurrentUser) -> String {
+    assert_eq!(first, second);
+    first.display_name
+}
+
+/// Un groupe `/me` et un groupe `/admin`, protégés comme le seront ceux de F2 à F6, plus
+/// une route sans couche.
+fn protected_app(state: AppState) -> Router {
+    let me = Router::new()
+        .route("/essai", get(whoami))
+        .route_layer(from_fn_with_state(
+            (state.clone(), Role::User),
+            require_role,
+        ));
+    let admin = Router::new()
+        .route("/essai", get(whoami))
+        .route_layer(from_fn_with_state(
+            (state, Role::FunctionalAdmin),
+            require_role,
+        ));
+    Router::new()
+        .nest("/api/v1/me", me)
+        .nest("/api/v1/admin", admin)
+        .route("/api/v1/sans-couche", get(whoami))
+}
+
+struct Got {
+    status: StatusCode,
+    set_cookie: Option<String>,
+    body: String,
+}
+
+async fn call(app: &Router, path: &str, cookie: Option<&str>) -> Got {
+    let mut request = axum::http::Request::get(path);
+    if let Some(cookie) = cookie {
+        request = request.header(header::COOKIE, cookie);
+    }
+    let response = app
+        .clone()
+        .oneshot(request.body(axum::body::Body::empty()).unwrap())
+        .await
+        .unwrap();
+    let status = response.status();
+    let set_cookie = response
+        .headers()
+        .get(header::SET_COOKIE)
+        .map(|value| value.to_str().unwrap().to_owned());
+    let bytes = response.into_body().collect().await.unwrap().to_bytes();
+    Got {
+        status,
+        set_cookie,
+        body: String::from_utf8(bytes.to_vec()).unwrap(),
+    }
+}
+
+fn code(got: &Got) -> String {
+    let body: Value = serde_json::from_str(&got.body).unwrap();
+    body["code"].as_str().unwrap().to_owned()
+}
+
+async fn app_with_me(me: Reply) -> (Router, Calls) {
+    let (url, calls) = fake_service(reply(200, login_json()), me).await;
+    (protected_app(state(&url, false)), calls)
+}
+
+const ALEX_COOKIE: &str = "theme=sombre; pulse_session=jeton-opaque";
+
+#[tokio::test]
+async fn acc_auth_16_sans_cookie_unauthenticated() {
+    // Même service indisponible : un visiteur sans cookie voit 401, jamais 503.
+    let (app, calls) = app_with_me(reply(
+        503,
+        json!({ "code": "AUTH_SERVICE_UNAVAILABLE", "message": "x" }),
+    ))
+    .await;
+    for cookie in [
+        None,
+        Some("theme=sombre"),
+        Some("pulse_session="),
+        Some("pulse_session=  "),
+    ] {
+        let got = call(&app, "/api/v1/me/essai", cookie).await;
+        assert_eq!(got.status, StatusCode::UNAUTHORIZED, "{cookie:?}");
+        assert_eq!(code(&got), "UNAUTHENTICATED");
+        assert_eq!(got.set_cookie, None);
+    }
+    assert!(
+        calls.lock().unwrap().is_empty(),
+        "/me ne doit pas être appelé"
+    );
+}
+
+#[tokio::test]
+async fn acc_auth_16_jeton_inconnu_session_expiree() {
+    let error = json!({ "code": "AUTH_INVALID_TOKEN", "message": "x" });
+    let (app, _) = app_with_me(reply(401, error)).await;
+    let got = call(&app, "/api/v1/me/essai", Some(ALEX_COOKIE)).await;
+    assert_eq!(got.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(code(&got), "SESSION_EXPIRED");
+    assert_eq!(
+        got.set_cookie.as_deref(),
+        Some("pulse_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0")
+    );
+}
+
+#[tokio::test]
+async fn acc_auth_16_erreurs_maitrisees() {
+    let error = json!({ "code": "X", "message": "x" });
+    // Compte désactivé en cours de session : 403 et cookie effacé.
+    let (app, _) = app_with_me(reply(403, error.clone())).await;
+    let got = call(&app, "/api/v1/me/essai", Some(ALEX_COOKIE)).await;
+    assert_eq!(got.status, StatusCode::FORBIDDEN);
+    assert_eq!(code(&got), "ACCOUNT_DISABLED");
+    let body: Value = serde_json::from_str(&got.body).unwrap();
+    assert_eq!(
+        body["message"],
+        "Votre compte n'est plus autorisé à accéder à PULSE."
+    );
+    assert!(got.set_cookie.unwrap().contains("Max-Age=0"));
+
+    // Service indisponible ou réponse invalide : 503, cookie conservé.
+    for me in [reply_503(), reply(200, json!({ "userId": "usr-10027" }))] {
+        let (app, _) = app_with_me(me).await;
+        let got = call(&app, "/api/v1/me/essai", Some(ALEX_COOKIE)).await;
+        assert_eq!(got.status, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(code(&got), "AUTH_UNAVAILABLE");
+        assert_eq!(got.set_cookie, None);
+    }
+
+    // En ligne, le cookie effacé garde l'attribut Secure.
+    let (url, _) = fake_service(reply(200, login_json()), reply(401, error)).await;
+    let app = protected_app(state(&url, true));
+    let got = call(&app, "/api/v1/me/essai", Some(ALEX_COOKIE)).await;
+    assert!(got.set_cookie.unwrap().ends_with("; Max-Age=0; Secure"));
+}
+
+fn reply_503() -> Reply {
+    reply(
+        503,
+        json!({ "code": "AUTH_SERVICE_UNAVAILABLE", "message": "x" }),
+    )
+}
+
+#[tokio::test]
+async fn acc_auth_12_un_seul_appel_me_par_requete() {
+    let (app, calls) = app_with_me(reply(200, identity_json())).await;
+    let got = call(&app, "/api/v1/me/essai", Some(ALEX_COOKIE)).await;
+    assert_eq!(got.status, StatusCode::OK);
+    assert_eq!(got.body, "Alex Martin");
+    // Une requête, deux lectures de CurrentUser, un seul appel à /me, avec le jeton du cookie.
+    assert_eq!(
+        *calls.lock().unwrap(),
+        [(
+            "/api/v1/auth/me".to_owned(),
+            Some("Bearer jeton-opaque".to_owned())
+        )]
+    );
+    // Sans cache : une seconde requête rappelle /me.
+    call(&app, "/api/v1/me/essai", Some(ALEX_COOKIE)).await;
+    assert_eq!(calls.lock().unwrap().len(), 2);
+}
+
+#[tokio::test]
+async fn acc_auth_13_user_refuse_admin() {
+    let (app, _) = app_with_me(reply(200, identity_json())).await;
+    let got = call(&app, "/api/v1/admin/essai", Some(ALEX_COOKIE)).await;
+    assert_eq!(got.status, StatusCode::FORBIDDEN);
+    assert_eq!(code(&got), "FORBIDDEN");
+    assert_eq!(got.set_cookie, None, "un mauvais rôle ne déconnecte pas");
+}
+
+#[tokio::test]
+async fn acc_auth_14_admin_accede() {
+    let (app, _) = app_with_me(reply(200, admin_json())).await;
+    let got = call(&app, "/api/v1/admin/essai", Some(ALEX_COOKIE)).await;
+    assert_eq!(got.status, StatusCode::OK);
+    assert_eq!(got.body, "Léa Bernard");
+}
+
+#[tokio::test]
+async fn acc_sec_04_admin_refuse_espace_personnel() {
+    let (app, _) = app_with_me(reply(200, admin_json())).await;
+    let got = call(&app, "/api/v1/me/essai", Some(ALEX_COOKIE)).await;
+    assert_eq!(got.status, StatusCode::FORBIDDEN);
+    assert_eq!(code(&got), "FORBIDDEN");
+}
+
+#[tokio::test]
+async fn acc_sec_04_role_inconnu_refuse() {
+    let mut body = identity_json();
+    body["role"] = json!("SUPERVISOR");
+    let (app, _) = app_with_me(reply(200, body)).await;
+    for path in ["/api/v1/me/essai", "/api/v1/admin/essai"] {
+        let got = call(&app, path, Some(ALEX_COOKIE)).await;
+        assert_eq!(got.status, StatusCode::FORBIDDEN, "{path}");
+        assert_eq!(code(&got), "FORBIDDEN");
+    }
+}
+
+#[tokio::test]
+async fn acc_sec_04_current_user_sans_couche_500() {
+    // Un handler qui lit CurrentUser sans couche de session ne doit jamais répondre 200.
+    let (app, calls) = app_with_me(reply(200, identity_json())).await;
+    let got = call(&app, "/api/v1/sans-couche", Some(ALEX_COOKIE)).await;
+    assert_eq!(got.status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(code(&got), "INTERNAL_ERROR");
+    assert!(calls.lock().unwrap().is_empty());
 }
