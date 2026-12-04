@@ -12,6 +12,8 @@ workspace = true
 axum.workspace = true
 chrono.workspace = true
 chrono-tz.workspace = true
+pulse-domain = { path = "../pulse-domain" }
+rust_decimal.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 serde_path_to_error.workspace = true
