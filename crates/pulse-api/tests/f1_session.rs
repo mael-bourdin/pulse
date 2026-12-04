@@ -350,7 +350,7 @@ fn config(auth_service_url: &str) -> Config {
         database_url: String::new(),
         port: 0,
         web_dist_dir: "inutile".into(),
-        allowed_origins: vec![],
+        allowed_origins: vec![ORIGIN.into()],
         auth_service_url: auth_service_url.to_owned(),
         auth_timeout_ms: TIMEOUT.as_millis() as u64,
         login_rate_limit_per_min: 5,
@@ -376,7 +376,7 @@ async fn whoami(CurrentUser(first): CurrentUser, CurrentUser(second): CurrentUse
 /// une route sans couche.
 fn protected_app(state: AppState) -> Router {
     let me = Router::new()
-        .route("/essai", get(whoami))
+        .route("/essai", get(whoami).post(whoami))
         .route_layer(from_fn_with_state(
             (state.clone(), Role::User),
             require_role,
@@ -431,6 +431,9 @@ async fn app_with_me(me: Reply) -> (Router, Calls) {
     let (url, calls) = fake_service(reply(200, login_json()), me).await;
     (protected_app(state(&url, false)), calls)
 }
+
+/// Origine de PULSE, acceptée sur les écritures (ALLOWED_ORIGINS).
+const ORIGIN: &str = "http://localhost:8080";
 
 const ALEX_COOKIE: &str = "theme=sombre; pulse_session=jeton-opaque";
 
@@ -605,7 +608,9 @@ async fn send(app: &Router, request: axum::http::Request<axum::body::Body>) -> G
 }
 
 fn post_session() -> axum::http::request::Builder {
-    axum::http::Request::post("/api/v1/session").header(header::CONTENT_TYPE, "application/json")
+    axum::http::Request::post("/api/v1/session")
+        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::ORIGIN, ORIGIN)
 }
 
 async fn login(app: &Router, body: &str) -> Got {
@@ -735,6 +740,7 @@ async fn acc_sec_03_connexion_415_413() {
     let (url, calls) = fake_service(reply(200, login_json()), reply(200, identity_json())).await;
     let app = full_app(config(&url));
     let request = axum::http::Request::post("/api/v1/session")
+        .header(header::ORIGIN, ORIGIN)
         .header(header::CONTENT_TYPE, "text/plain")
         .body(axum::body::Body::from(ALEX_LOGIN))
         .unwrap();
@@ -787,10 +793,12 @@ async fn acc_sec_06_connexion_codes_distincts() {
 }
 
 #[tokio::test]
-async fn f1_r27_deconnexion_204() {
+async fn f1_r27_deconnexion() {
     let (url, calls) = fake_service(reply(200, login_json()), reply(200, identity_json())).await;
     let app = full_app(config(&url));
+    // Écriture sans corps : ni Content-Type exigé ni 415 (F1-R29).
     let request = axum::http::Request::delete("/api/v1/session")
+        .header(header::ORIGIN, ORIGIN)
         .header(header::COOKIE, "pulse_session=jeton-opaque")
         .body(axum::body::Body::empty())
         .unwrap();
@@ -875,4 +883,79 @@ async fn acc_gen_06_limite_429_json() {
         let got = call(&app, "/api/v1/session", None).await;
         assert_eq!(code(&got), "UNAUTHENTICATED");
     }
+}
+
+// --- Origine des écritures (F1-F, F1-R29, ADR-11) ---
+
+fn write(method: &str, path: &str, origin: Option<&str>) -> axum::http::Request<axum::body::Body> {
+    let mut request = axum::http::Request::builder()
+        .method(method)
+        .uri(path)
+        .header(header::COOKIE, ALEX_COOKIE)
+        .header(header::CONTENT_TYPE, "application/json");
+    if let Some(origin) = origin {
+        request = request.header(header::ORIGIN, origin);
+    }
+    request.body(axum::body::Body::from(ALEX_LOGIN)).unwrap()
+}
+
+#[tokio::test]
+async fn adr_11_origine_refusee_403() {
+    let (url, calls) = fake_service(reply(200, login_json()), reply(200, identity_json())).await;
+    let app = full_app(config(&url));
+    let protected = protected_app(state(&url, false));
+    for origin in [
+        None,
+        Some("https://pirate.example"),
+        Some("http://localhost:8080.pirate.example"),
+    ] {
+        for (router, method, path) in [
+            (&app, "POST", "/api/v1/session"),
+            (&app, "DELETE", "/api/v1/session"),
+            (&protected, "POST", "/api/v1/me/essai"),
+        ] {
+            let got = send(router, write(method, path, origin)).await;
+            assert_eq!(
+                got.status,
+                StatusCode::FORBIDDEN,
+                "{method} {path} {origin:?}"
+            );
+            assert_eq!(code(&got), "ORIGIN_REJECTED");
+            assert_eq!(got.set_cookie, None, "{method} {path} : cookie touché");
+        }
+    }
+    // Refusé avant la session : le service d'auth n'a jamais été appelé.
+    assert!(calls.lock().unwrap().is_empty());
+
+    // Bonne origine : l'écriture passe ; une lecture n'a pas besoin d'Origin.
+    let got = send(&protected, write("POST", "/api/v1/me/essai", Some(ORIGIN))).await;
+    assert_eq!(got.status, StatusCode::OK);
+    assert_eq!(
+        call(&protected, "/api/v1/me/essai", Some(ALEX_COOKIE))
+            .await
+            .status,
+        StatusCode::OK
+    );
+}
+
+#[tokio::test]
+async fn adr_11_limite_avant_origine() {
+    // Ordre des contrôles : 429 (étape 2) avant l'origine (étape 3).
+    let (url, _) = fake_service(reply(200, login_json()), reply(200, identity_json())).await;
+    let mut config = config(&url);
+    config.login_rate_limit_per_min = 1;
+    let app = full_app(config);
+    assert_eq!(login(&app, ALEX_LOGIN).await.status, StatusCode::OK);
+    let got = send(&app, write("POST", "/api/v1/session", None)).await;
+    assert_eq!(got.status, StatusCode::TOO_MANY_REQUESTS);
+}
+
+#[tokio::test]
+async fn adr_11_methode_405_avant_origine() {
+    // Étape 1 : une méthode non prévue donne 405, même sans Origin.
+    let (url, _) = fake_service(reply(200, login_json()), reply(200, identity_json())).await;
+    let app = full_app(config(&url));
+    let got = send(&app, write("PUT", "/api/v1/session", None)).await;
+    assert_eq!(got.status, StatusCode::METHOD_NOT_ALLOWED);
+    assert_eq!(code(&got), "METHOD_NOT_ALLOWED");
 }
