@@ -76,7 +76,7 @@ Il réutilise `/me/progress` et `/me/preferences`.
   - « Objectifs : 2 actifs » → lien « Voir mes objectifs » ;
   - « Défis : 1 participation active » → lien « Découvrir les défis » ;
   - « Progression : 4 jours de suivi » (valeur de STREAK_DAYS ; sans donnée, « Progression : pas encore de donnée ») → lien « Voir ma progression » ;
-  - « Préférences : Activité, rappels le matin » → lien « Modifier mes préférences ».
+  - « Préférences : Activité, rappels le matin » (thème prioritaire et moment préféré ; fréquence « Aucun rappel » : « Préférences : Activité, aucun rappel » ; aucune préférence enregistrée, F2-R07 : « Préférences : aucune enregistrée ») → lien « Modifier mes préférences ».
 - Note : « Votre espace est personnel : vos objectifs, défis et progression ne sont jamais visibles par votre employeur. »
 
 - **Accessibilité** :
