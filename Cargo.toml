@@ -14,3 +14,8 @@ unsafe_code = "forbid"
 [workspace.lints.clippy]
 dbg_macro = "deny"
 todo = "deny"
+
+# Argon2 compilé optimisé même en debug : sinon chaque hachage du simulateur prend
+# plusieurs centaines de millisecondes et ses tests durent plus d'une minute.
+[profile.dev.package.argon2]
+opt-level = 3

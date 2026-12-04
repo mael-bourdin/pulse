@@ -8,7 +8,7 @@ use std::io::{BufRead, Write};
 use std::net::{Ipv6Addr, SocketAddr};
 use std::process::ExitCode;
 
-use auth_simulator::{AppState, Config, app, hash_users, load_users};
+use auth_simulator::{AppState, Config, app, hash_users, load_users, log_filter};
 use tracing_subscriber::EnvFilter;
 
 const SOURCE: &str = concat!(
@@ -35,7 +35,9 @@ async fn main() -> ExitCode {
 
 async fn serve() -> Result<(), String> {
     tracing_subscriber::fmt()
-        .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()))
+        .with_env_filter(log_filter(
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
+        ))
         .init();
     let config = Config::from_env()?;
     let state = AppState::new(load_users()?, &config)?;

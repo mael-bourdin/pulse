@@ -18,6 +18,7 @@ use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tower_http::catch_panic::CatchPanicLayer;
+use tracing_subscriber::EnvFilter;
 
 pub use tokens::TokenStore;
 pub use users::{Account, AccountStatus, Role, User, hash_users, load_users};
@@ -36,7 +37,7 @@ impl Config {
     pub fn from_env() -> Result<Self, String> {
         Ok(Self {
             port: env_or("AUTH_SIM_PORT", 8081)?,
-            token_ttl: Duration::from_secs(env_or("AUTH_SIM_TOKEN_TTL", 3600)?),
+            token_ttl: token_ttl(env_or("AUTH_SIM_TOKEN_TTL", 3600)?)?,
             unavailable: env_or("AUTH_SIM_UNAVAILABLE", false)?,
             control_token: std::env::var("AUTH_SIM_CONTROL_TOKEN")
                 .ok()
@@ -44,6 +45,26 @@ impl Config {
                 .filter(|token| !token.is_empty()),
         })
     }
+}
+
+/// Durée de vie des jetons. 0 est refusé : PULSE traite `expiresIn` ≤ 0 comme une
+/// réponse invalide (F1-R23), toutes les connexions finiraient en 503.
+fn token_ttl(seconds: u64) -> Result<Duration, String> {
+    if seconds == 0 {
+        return Err("AUTH_SIM_TOKEN_TTL doit être strictement positif".to_owned());
+    }
+    Ok(Duration::from_secs(seconds))
+}
+
+/// Filtre des journaux : `base` (en général `RUST_LOG`), avec les rejets d'Axum toujours
+/// coupés. Au niveau `trace`, Axum y recopie le message de serde, qui peut contenir la
+/// valeur envoyée, donc un mot de passe (F1-R10).
+pub fn log_filter(base: EnvFilter) -> EnvFilter {
+    base.add_directive(
+        "axum::rejection=off"
+            .parse()
+            .expect("directive de journal valide"),
+    )
 }
 
 fn env_or<T: std::str::FromStr>(name: &str, default: T) -> Result<T, String> {
@@ -368,5 +389,11 @@ mod tests {
             body,
             json!({ "code": "INTERNAL_ERROR", "message": "Internal error" })
         );
+    }
+
+    #[test]
+    fn acc_auth_08_duree_de_vie_nulle_refusee() {
+        assert!(token_ttl(0).is_err());
+        assert_eq!(token_ttl(3600), Ok(Duration::from_secs(3600)));
     }
 }
