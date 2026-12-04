@@ -14,6 +14,7 @@ use axum::{Json, Router};
 use serde_json::json;
 use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
+use tower::ServiceExt;
 use tower_http::catch_panic::CatchPanicLayer;
 use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
 use tower_http::services::{ServeDir, ServeFile};
@@ -65,8 +66,11 @@ pub fn app(state: AppState) -> Router {
         .route("/health", get(health))
         .nest("/api/v1", api())
         .method_not_allowed_fallback(|| async { AppError::MethodNotAllowed })
-        .fallback_service(site)
+        .fallback(move |request: Request| site_or_api_not_found(site.clone(), request))
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
+        .layer(CatchPanicLayer::custom(|_| {
+            AppError::Internal("panique dans un handler".into()).into_response()
+        }))
         .layer(tower::util::option_layer(hsts))
         .layer(SetResponseHeaderLayer::overriding(
             header::CONTENT_SECURITY_POLICY,
@@ -80,9 +84,6 @@ pub fn app(state: AppState) -> Router {
             header::REFERRER_POLICY,
             HeaderValue::from_static("same-origin"),
         ))
-        .layer(CatchPanicLayer::custom(|_| {
-            AppError::Internal("panique dans un handler".into()).into_response()
-        }))
         .layer(
             TraceLayer::new_for_http()
                 .make_span_with(request_span)
@@ -94,6 +95,16 @@ pub fn app(state: AppState) -> Router {
         .with_state(state)
 }
 
+async fn site_or_api_not_found(site: ServeDir<ServeFile>, request: Request) -> Response {
+    if request.uri().path().starts_with("/api/") {
+        return AppError::NotFound.into_response();
+    }
+    match site.oneshot(request).await {
+        Ok(response) => response.into_response(),
+        Err(never) => match never {},
+    }
+}
+
 /// Routes `/api/v1`. Les fonctionnalités F1 à F6 s'y ajoutent.
 fn api() -> Router<AppState> {
     Router::new()
@@ -103,7 +114,13 @@ fn api() -> Router<AppState> {
 
 /// `GET /health` : vérifie la base, n'appelle jamais le service d'auth (spec/hosting.md).
 async fn health(State(state): State<AppState>) -> Response {
-    let database_ok = sqlx::query("SELECT 1").execute(&state.pool).await.is_ok();
+    let database_ok = match sqlx::query("SELECT 1").execute(&state.pool).await {
+        Ok(_) => true,
+        Err(error) => {
+            tracing::warn!(%error, "base injoignable depuis /health");
+            false
+        }
+    };
     let status = if database_ok {
         StatusCode::OK
     } else {
@@ -125,7 +142,11 @@ fn request_span(request: &Request) -> Span {
         .extensions()
         .get::<MatchedPath>()
         .map(MatchedPath::as_str)
-        .unwrap_or("(site)");
+        .unwrap_or(if request.uri().path().starts_with("/api/") {
+            "(api)"
+        } else {
+            "(site)"
+        });
     let request_id = request
         .headers()
         .get(REQUEST_ID)

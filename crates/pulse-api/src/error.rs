@@ -150,7 +150,7 @@ impl IntoResponse for AppError {
             tracing::error!(cause = %cause, "erreur interne");
         }
         let details = match &self {
-            Self::Validation(details) => Some(details.as_slice()),
+            Self::Validation(details) if !details.is_empty() => Some(details.as_slice()),
             _ => None,
         };
         let body = ErrorBody {

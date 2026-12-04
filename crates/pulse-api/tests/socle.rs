@@ -95,12 +95,16 @@ async fn tech_05_en_tetes_de_securite(pool: PgPool) {
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn acc_gen_06_route_inconnue_404_json(pool: PgPool) {
-    let (status, _, body) = send(test_app(pool), get("/api/v1/inconnue")).await;
-    assert_eq!(status, StatusCode::NOT_FOUND);
-    assert_eq!(
-        body,
-        json!({ "code": "NOT_FOUND", "message": "Élément introuvable." })
-    );
+    let app = test_app(pool);
+    for uri in ["/api/v1/inconnue", "/api/v1/", "/api/inconnue"] {
+        let (status, _, body) = send(app.clone(), get(uri)).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{uri}");
+        assert_eq!(
+            body,
+            json!({ "code": "NOT_FOUND", "message": "Élément introuvable." }),
+            "{uri}"
+        );
+    }
 }
 
 #[sqlx::test(migrations = "../../migrations")]
@@ -160,10 +164,7 @@ async fn acc_sec_03_json_illisible_400() {
         let (status, _, json) = send(json_router(), post_json(body)).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
         assert_eq!(json["code"], "VALIDATION_ERROR");
-        assert!(
-            json.get("details")
-                .is_some_and(|d| d.as_array().unwrap().is_empty())
-        );
+        assert!(json.get("details").is_none(), "{body}");
     }
 }
 

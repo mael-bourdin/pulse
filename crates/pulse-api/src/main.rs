@@ -54,11 +54,19 @@ async fn serve(config: Config) -> Result<(), String> {
         config: Arc::new(config),
     };
     axum::serve(listener, app(state))
-        .with_graceful_shutdown(async {
-            let _ = tokio::signal::ctrl_c().await;
-        })
+        .with_graceful_shutdown(shutdown_signal())
         .await
         .map_err(|e| format!("Serveur arrêté : {e}"))
+}
+
+/// Railway arrête l'ancienne version par SIGTERM, pas par Ctrl-C.
+async fn shutdown_signal() {
+    let mut terminate = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        .expect("écoute de SIGTERM");
+    tokio::select! {
+        _ = tokio::signal::ctrl_c() => {}
+        _ = terminate.recv() => {}
+    }
 }
 
 async fn migrate(config: &Config) -> Result<(), String> {
