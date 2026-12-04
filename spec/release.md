@@ -44,7 +44,7 @@ Réglages et pièges :
 - **Forcer `v1.0.0`** : écrire `Release-As: 1.0.0` dans le **corps du commit de squash** d'une PR fusionnée dans `develop` (GitHub permet de l'éditer au moment de fusionner) ; la PR de release passe alors en 1.0.0.
 - **Corriger une note** après coup : bloc `BEGIN_COMMIT_OVERRIDE` … `END_COMMIT_OVERRIDE` dans la description de la PR fusionnée, ce qui ne marche que pour une PR fusionnée en squash (vers `develop`).
 - **Pas de PR de release ?** Elle n'apparaît que s'il y a au moins un `feat`, `fix`, `perf` ou `revert` depuis la dernière version. Sinon, vérifier qu'une ancienne PR ne porte plus l'étiquette `autorelease: pending`, puis relancer le workflow (Actions → release-please → Run workflow).
-- **Version dans le code** : `extra-files` met à jour `Cargo.toml` (`$.workspace.package.version`) et, dans `Cargo.lock`, la version des trois crates du workspace, pour que le lock suive sans `cargo` dans le workflow. `apps/web/package.json` (`$.version`) s'ajoute à la liste quand `apps/web` arrive dans `develop` (#94).
+- **Version dans le code** : `extra-files` met à jour `Cargo.toml` (`$.workspace.package.version`) et `apps/web/package.json` (`$.version`). `Cargo.lock` n'y est pas : l'outil TOML de release-please ignore les filtres JSONPath, et `cargo` réécrit le lock au build suivant (aucune commande n'utilise `--locked`).
 
 ### Jeton : une GitHub App
 
