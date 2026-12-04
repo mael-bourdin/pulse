@@ -5,7 +5,6 @@
 
 use std::net::{Ipv6Addr, SocketAddr};
 use std::process::ExitCode;
-use std::sync::Arc;
 
 use pulse_api::config::Config;
 use pulse_api::{AppState, app, pool};
@@ -49,10 +48,7 @@ async fn serve(config: Config) -> Result<(), String> {
         .await
         .map_err(|e| format!("Impossible d'écouter sur {address} : {e}"))?;
     tracing::info!(%address, "pulse-api démarré");
-    let state = AppState {
-        pool,
-        config: Arc::new(config),
-    };
+    let state = AppState::new(pool, config)?;
     axum::serve(listener, app(state))
         .with_graceful_shutdown(async {
             let _ = tokio::signal::ctrl_c().await;

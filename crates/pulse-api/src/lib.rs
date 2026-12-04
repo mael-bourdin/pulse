@@ -3,6 +3,7 @@
 pub mod auth_client;
 pub mod config;
 pub mod error;
+pub mod session;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -22,6 +23,7 @@ use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::trace::TraceLayer;
 use tracing::Span;
 
+use crate::auth_client::AuthClient;
 use crate::config::Config;
 use crate::error::{AppError, ErrorCode};
 
@@ -37,6 +39,22 @@ const CSP: &str =
 pub struct AppState {
     pub pool: PgPool,
     pub config: Arc<Config>,
+    /// Seul accès au service d'auth (F1-R20).
+    pub auth: AuthClient,
+}
+
+impl AppState {
+    pub fn new(pool: PgPool, config: Config) -> Result<Self, String> {
+        let auth = AuthClient::new(
+            &config.auth_service_url,
+            Duration::from_millis(config.auth_timeout_ms),
+        )?;
+        Ok(Self {
+            pool,
+            config: Arc::new(config),
+            auth,
+        })
+    }
 }
 
 /// Pool sqlx : aucune connexion gardée au repos, pour que Railway et Neon puissent
