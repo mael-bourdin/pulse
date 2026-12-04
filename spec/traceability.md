@@ -84,9 +84,9 @@ goal-004 appartient à Samira, goal-006 à Chloé : ces cas se testent avec leur
 | ACC-CHAL-02 | F4-R01, écran `/defis` | I + E2E | `api/f4_challenges`, `e2e/rec-09` | à faire |
 | ACC-CHAL-03 | F4-R03, F4-R04 | I | `api/f4_challenges` | à faire |
 | ACC-CHAL-04 | F4-R04 | I | `api/f4_challenges` | à faire |
-| ACC-CHAL-05 | F4-R06 | U + I | `dom/challenge`, `api/f4_challenges` | à faire |
-| ACC-CHAL-06 | F4-R05 | U + I | `dom/challenge`, `api/f4_challenges` (chl-004 CLOSED et chl-003 UPCOMING → 409 `CHALLENGE_NOT_JOINABLE`, chacun avec son message) | à faire |
-| ACC-CHAL-07 | F4-R08 | U + I | `dom/challenge`, `api/f4_challenges` | à faire |
+| ACC-CHAL-05 | F4-R06 | U + I | `dom/challenge`, `api/schema` (`acc_chal_05_une_seule_participation_active_en_base`), `api/f4_challenges` | U et base faits, route à faire |
+| ACC-CHAL-06 | F4-R05 | U + I | `dom/challenge`, `api/f4_challenges` (chl-004 CLOSED et chl-003 UPCOMING → 409 `CHALLENGE_NOT_JOINABLE`, chacun avec son message) | U faits, I à faire |
+| ACC-CHAL-07 | F4-R08 | U + I | `dom/challenge`, `api/f4_challenges` | U faits, I à faire |
 | ACC-CHAL-08 | F4-R09 | I | `api/f4_challenges` | à faire |
 
 ## F5 — Progression (ACC-PROG)
@@ -94,10 +94,10 @@ goal-004 appartient à Samira, goal-006 à Chloé : ces cas se testent avec leur
 | Critère | Exigences | Niveau | Fichier | Statut |
 |---|---|---|---|---|
 | ACC-PROG-01 | F5-R01 | I | `api/f5_progress` | à faire |
-| ACC-PROG-02 | F5-R02, F5-R03 | I | `api/f5_progress` | à faire |
+| ACC-PROG-02 | F5-R02, F5-R03 | I | `dom/progress`, `api/f5_progress` | en cours (indicateurs et période du domaine faits) |
 | ACC-PROG-03 | F5-R01 | I | `api/f5_progress` | à faire |
-| ACC-PROG-04 | F5-R04, F5-R05 | I | `api/f5_progress` | à faire |
-| ACC-PROG-05 | F5-R03, F5-R07 | I + E2E | `api/f5_progress`, `e2e/rec-10` | à faire |
+| ACC-PROG-04 | F5-R04, F5-R05 | I | `api/f5_progress` | en cours (participations actives comptées dans le domaine) |
+| ACC-PROG-05 | F5-R03, F5-R07 | I + E2E | `dom/progress`, `api/f5_progress`, `e2e/rec-10` | en cours (indicateurs du domaine faits) |
 
 ## F6 — Administration (ACC-ADM)
 
@@ -155,7 +155,7 @@ Ces exigences ne viennent d'aucun critère ACC ni scénario REC. Leur test porte
 | F2-R07 aucune préférence | `f2_r07_sans_preferences` : base sans pref-001 ; `GET` → 404, `PUT` → 200, puis `GET` → 200 avec les valeurs envoyées | I | `api/f2_preferences` | à faire |
 | F2-R08 `participationDefis` sans effet | `f2_r08_participation_defis_sans_effet` : Alex passe `participationDefis` à `false` ; chl-005 garde `canJoin: true` et peut être rejoint | I | `api/f2_preferences` | à faire |
 | F3-R09 pourcentage | `f3_r09_pourcentage_plafonne` : goal-001 (6250 / 8000) → 78 ; goal-002 (7,1 / 7,5) → 95 ; goal-006 (165 / 150) → 100, dépassement accepté | U | `dom/goal` | à faire |
-| F4-R02 participation exposée | `f4_r02_ma_participation` (Alex) : chl-001 → participation ACTIVE (part-001), `canJoin: false` ; chl-002 → LEFT (part-006), `canJoin: true` ; chl-004 → COMPLETED (part-007), `canJoin: false` ; chl-005 → `null`, `canJoin: true` ; chl-003 → `null`, `canJoin: false` | I | `api/f4_challenges` | à faire |
+| F4-R02 participation exposée | `f4_r02_ma_participation` (Alex) : chl-001 → participation ACTIVE (part-001), `canJoin: false` ; chl-002 → LEFT (part-006), `canJoin: true` ; chl-004 → COMPLETED (part-007), `canJoin: false` ; chl-005 → `null`, `canJoin: true` ; chl-003 → `null`, `canJoin: false` | I | `dom/challenge` (`f4_r02_*`), `api/f4_challenges` | en cours (domaine fait) |
 | F4-R07 rejoindre après LEFT | `f4_r07_rejoindre_apres_left` (ADR-20) : Alex rejoint chl-002 → 200 et une **nouvelle** participation ACTIVE (part-011, `progressValue` 0) ; part-006 reste LEFT en base | I | `api/f4_challenges` | à faire |
 | F4-R10 défi inconnu | `f4_r10_defi_inconnu` : `GET`, `join` et `leave` sur `chl-999` → 404 `NOT_FOUND` | I | `api/f4_challenges` | à faire |
 | F4-R11 statut jamais calculé | `f4_r11_statut_jamais_calcule` : avec une date du jour après la fin de chl-001 (2026-02-28), chl-001 reste OPEN et Mehdi le rejoint → 200 ; chl-003 reste UPCOMING | I | `api/f4_challenges` | à faire |
