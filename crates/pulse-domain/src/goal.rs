@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 pub const LABEL_MAX_CHARS: usize = 120;
 pub const TARGET_MAX: Decimal = Decimal::from_parts(1_000_000, 0, 0, false, 0);
 /// Plus grande valeur d'une colonne `numeric(12,2)` (data-model.md).
-pub const PROGRESS_MAX: Decimal = Decimal::from_parts(999_999_999, 2, 0, false, 2);
+pub const PROGRESS_MAX: Decimal = Decimal::from_parts(3_567_587_327, 232, 0, false, 2);
 pub const MAX_DECIMALS: u32 = 2;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -464,6 +464,8 @@ mod tests {
             validate_progress(dec!(-1)),
             Err(FieldError::NegativeProgress)
         );
+        assert_eq!(PROGRESS_MAX, dec!(9999999999.99));
+        assert_eq!(validate_progress(dec!(100000000)), Ok(dec!(100000000)));
         assert_eq!(validate_progress(PROGRESS_MAX), Ok(PROGRESS_MAX));
         assert_eq!(
             validate_progress(dec!(10000000000)),
