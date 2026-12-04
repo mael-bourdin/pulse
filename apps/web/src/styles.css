@@ -114,5 +114,6 @@ a { color: var(--c-accent); }
 .participation progress { width: 100%; height: 0.75rem; accent-color: var(--c-accent); }
 .button { min-height: var(--target); padding: 0 1.25rem; margin: 0 0.5rem 0.5rem 0; border: 2px solid var(--c-accent); border-radius: var(--radius); background: var(--c-accent); color: var(--c-surface); font: inherit; font-weight: 600; cursor: pointer; }
 .button--secondary { background: var(--c-surface); color: var(--c-accent); }
+.confirm { border-top: 1px solid var(--c-line); margin-top: var(--space); }
 .button:disabled { opacity: 0.6; cursor: progress; }
 .alert { border-left: 6px solid var(--c-focus); background: var(--c-surface); padding: 0.5rem var(--space); }

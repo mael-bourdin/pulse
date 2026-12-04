@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
 import { Link, useParams } from 'react-router'
 import { api } from '../api/client'
 import { ChallengeDetail } from '../features/challenges/ChallengeDetail'
@@ -19,13 +20,23 @@ export function Challenges() {
   const challenges = [...(query.data ?? [])].sort((a, b) => ORDER[a.status] - ORDER[b.status])
   const selected = challengeId ? challenges.find((c) => c.challengeId === challengeId) : challenges[0]
 
+  // Sur mobile, le détail est sous la liste : on l'amène à l'écran après un choix.
+  const detail = useRef<HTMLDivElement>(null)
+  const loaded = query.data !== undefined
+  useEffect(() => {
+    if (challengeId && loaded && window.matchMedia('(max-width: 820px)').matches) {
+      detail.current?.scrollIntoView({ block: 'start' })
+    }
+  }, [challengeId, loaded])
+
   return (
     <section aria-labelledby="titre-page">
       <PageTitle>Défis disponibles</PageTitle>
       <p>La participation est toujours volontaire. Vous pouvez quitter un défi à tout moment.</p>
 
       {query.isPending && <p role="status">Chargement des défis…</p>}
-      {query.isError && (
+      {/* Avec des données déjà affichées, l'erreur d'une action est dite dans le détail : une seule alerte. */}
+      {query.isError && !query.data && (
         <div role="alert" className="alert">
           <p>{query.error.message}</p>
           <button type="button" className="button button--secondary" onClick={() => void query.refetch()}>
@@ -58,7 +69,7 @@ export function Challenges() {
               </li>
             ))}
           </ul>
-          <div aria-live="polite">
+          <div ref={detail} aria-live="polite">
             {selected ? <ChallengeDetail key={selected.challengeId} challenge={selected} /> : <p>Élément introuvable.</p>}
           </div>
         </div>

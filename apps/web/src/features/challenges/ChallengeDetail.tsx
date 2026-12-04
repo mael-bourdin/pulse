@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../../api/client'
 import { CATEGORY_LABELS, PARTICIPATION_LABELS, STATUS_LABELS, formatDate, formatNumber } from './format'
 import type { ChallengeView } from './types'
@@ -12,6 +12,8 @@ const SUCCESS = {
 /** Détail d'un défi et actions de l'utilisateur (spec/features/F4-defis.md → Écrans). */
 export function ChallengeDetail({ challenge }: { challenge: ChallengeView }) {
   const [confirming, setConfirming] = useState(false)
+  const [cancelled, setCancelled] = useState(false)
+  const outcome = useRef<HTMLDivElement>(null)
   const queryClient = useQueryClient()
   const action = useMutation({
     mutationFn: (verb: 'join' | 'leave') =>
@@ -20,6 +22,11 @@ export function ChallengeDetail({ challenge }: { challenge: ChallengeView }) {
     // Après un refus (409) aussi : l'état affiché n'est plus à jour. La progression en dépend.
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['me'] }),
   })
+
+  // Le bouton cliqué disparaît après l'action : le focus va sur le résultat (WCAG 2.4.3).
+  useEffect(() => {
+    if (action.isSuccess || action.isError) outcome.current?.focus()
+  }, [action.isSuccess, action.isError])
 
   const participation = challenge.myParticipation
   const active = participation?.status === 'ACTIVE'
@@ -67,7 +74,12 @@ export function ChallengeDetail({ challenge }: { challenge: ChallengeView }) {
         </button>
       )}
       {active && !confirming && (
-        <button type="button" className="button button--secondary" onClick={() => setConfirming(true)}>
+        <button
+          type="button"
+          className="button button--secondary"
+          autoFocus={cancelled}
+          onClick={() => setConfirming(true)}
+        >
           Quitter le défi
         </button>
       )}
@@ -77,24 +89,33 @@ export function ChallengeDetail({ challenge }: { challenge: ChallengeView }) {
           <button
             type="button"
             className="button"
-            autoFocus
             disabled={action.isPending}
             onClick={() => action.mutate('leave')}
           >
             Oui, quitter
           </button>
-          <button type="button" className="button button--secondary" onClick={() => setConfirming(false)}>
+          <button
+            type="button"
+            className="button button--secondary"
+            autoFocus
+            onClick={() => {
+              setCancelled(true)
+              setConfirming(false)
+            }}
+          >
             Annuler
           </button>
         </div>
       )}
 
-      <p role="status">{action.isSuccess ? SUCCESS[action.variables] : ''}</p>
-      {action.isError && (
-        <p role="alert" className="alert">
-          {action.error.message}
-        </p>
-      )}
+      <div ref={outcome} tabIndex={-1}>
+        <p role="status">{action.isSuccess ? SUCCESS[action.variables] : ''}</p>
+        {action.isError && (
+          <p role="alert" className="alert">
+            {action.error.message}
+          </p>
+        )}
+      </div>
     </article>
   )
 }
