@@ -24,9 +24,11 @@ HAC-TECH-001 §5 dit que « la construction d'un pipeline CI/CD de mise en produ
 | Job | Quand | Contenu |
 |---|---|---|
 | `rust` | dès que `Cargo.toml` existe | `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` avec un service `postgres:16`, `pulse-api` ne dépend pas d'`auth-simulator` (ADR-12), `cargo deny check` dès que `deny.toml` existe, contrôle de l'OpenAPI généré |
-| `web` | dès que `apps/web/pnpm-lock.yaml` existe | Dans `apps/web` : `pnpm install --frozen-lockfile`, `lint` et `typecheck` s'ils existent, `build` |
+| `web` | dès que `apps/web/pnpm-lock.yaml` existe | Dans `apps/web` : `pnpm install --frozen-lockfile`, `lint` et `typecheck` s'ils existent, `pnpm audit --prod`, `build` |
 | `secrets` | toujours | gitleaks sur tout l'historique (`fetch-depth: 0`). Aucune fuite trouvée le 2026-11-25, donc pas de liste d'exceptions |
 | `pr-title` | PR | `type(scope): sujet` avec un type Angular ; un titre `feat` ou `fix` finit par l'identifiant de spec entre crochets (`[F3-R07]`, `[ADR-05]`) |
+
+**Nouvelle alerte de vulnérabilité** : `cargo deny check` et `pnpm audit --prod` lisent des bases qui évoluent, une alerte publiée un matin peut faire échouer une PR qui n'y touche pas. On met à jour la dépendance dans une PR dédiée ; si aucune version corrigée n'existe, on l'ignore dans `deny.toml` (ou la config pnpm) avec une raison datée, comme pour `chrono`.
 
 **Front V1** : il n'y a plus de workspace pnpm à la racine une fois la V0 supprimée. `apps/web` a son propre `package.json`, avec le champ `packageManager` (lu par `pnpm/action-setup`), et son propre `pnpm-lock.yaml`.
 

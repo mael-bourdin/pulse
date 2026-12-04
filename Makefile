@@ -8,7 +8,7 @@ export
 
 DB_NAME ?= pulse
 
-.PHONY: help setup db migrate api test fmt lint deny web secrets check
+.PHONY: help setup db migrate seed api test fmt lint deny web secrets check
 
 help: ## Affiche cette aide
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -28,6 +28,9 @@ db: ## Crée la base locale si elle n'existe pas
 migrate: ## Applique les migrations SQL sur DATABASE_URL
 	cargo run --quiet -p pulse-api -- migrate
 
+seed: migrate ## Efface les données et recharge HAC-DATA-001 (avant chaque démo)
+	cargo run --quiet -p pulse-api -- seed --reset
+
 api: ## Lance pulse-api sur :8080 (API + site compilé)
 	cargo run -p pulse-api
 
@@ -40,7 +43,8 @@ fmt: ## Formate le code Rust
 lint: ## Format, clippy et indépendance de pulse-api vis-à-vis du simulateur, comme le job rust
 	cargo fmt --all --check
 	cargo clippy --workspace --all-targets -- -D warnings
-	@! cargo tree -p pulse-api --prefix none | grep -q '^auth-simulator ' \
+	@deps=$$(cargo tree -p pulse-api --prefix none) || exit 1; \
+		! grep -q '^auth-simulator ' <<<"$$deps" \
 		|| { echo "pulse-api dépend de auth-simulator : il doit passer par HTTP uniquement (ADR-12)."; exit 1; }
 
 deny: ## Licences, sources et vulnérabilités des crates (cargo deny)
@@ -48,6 +52,7 @@ deny: ## Licences, sources et vulnérabilités des crates (cargo deny)
 	cargo deny check
 
 web: ## Lint, types, audit et build du front, comme le job web
+	@command -v pnpm >/dev/null || { echo "pnpm manquant : corepack enable (ou npm i -g pnpm)"; exit 1; }
 	@if [ -f apps/web/pnpm-lock.yaml ]; then \
 		cd apps/web && pnpm install --frozen-lockfile && pnpm run --if-present lint \
 		&& pnpm run --if-present typecheck && pnpm audit --prod && pnpm run build; \
