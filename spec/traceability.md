@@ -105,10 +105,10 @@ goal-004 appartient à Samira, goal-006 à Chloé : ces cas se testent avec leur
 |---|---|---|---|---|
 | ACC-ADM-01 | F6-R01 | I | `api/f6_admin` | à faire |
 | ACC-ADM-02 | F6-R01 | I + E2E | `api/f6_admin`, `e2e/rec-12` | à faire |
-| ACC-ADM-03 | F6-R02 | I | `api/f6_admin` | à faire |
-| ACC-ADM-04 | F6-R03, F6-R05 | I | `api/f6_admin` | à faire |
+| ACC-ADM-03 | F6-R02 | I | `api/f6_admin` | en cours (requête en base faite, route avec F6-R01) |
+| ACC-ADM-04 | F6-R03, F6-R05 | I | `api/f6_admin` | en cours (domaine et base faits, route et E2E à faire) |
 | ACC-ADM-05 | F6-R04 | U + I | `dom/admin`, `api/f6_admin` | en cours (domaine fait) |
-| ACC-ADM-06 | F6-R05 | I | `api/f6_admin` | à faire |
+| ACC-ADM-06 | F6-R05 | I | `api/f6_admin` | en cours (base faite, route à faire) |
 | ACC-ADM-07 *(SHOULD)* | F6-R08 | I | `api/f6_admin` | à faire |
 
 ## Sécurité et qualité (ACC-SEC, ACC-QUAL)
@@ -160,7 +160,7 @@ Ces exigences ne viennent d'aucun critère ACC ni scénario REC. Leur test porte
 | F4-R10 défi inconnu | `f4_r10_defi_inconnu` : `GET`, `join` et `leave` sur `chl-999` → 404 `NOT_FOUND` | I | `api/f4_challenges` | à faire |
 | F4-R11 statut jamais calculé | `f4_r11_statut_jamais_calcule` : avec une date du jour après la fin de chl-001 (2026-02-28), chl-001 reste OPEN et Mehdi le rejoint → 200 ; chl-003 reste UPCOMING | I | `api/f4_challenges` | à faire |
 | F5-R06 aucune comparaison | Revue de `ProgressSummary` et de `/progression` : ni classement, ni moyenne, ni nombre de participants. L'absence de données d'autrui est testée par ACC-PROG-03 | R | — | à faire |
-| F6-R06 défi CLOSED en lecture seule | `f6_r06_defi_closed_lecture_seule` : `PUT` sur chl-004 → 409 `INVALID_STATE`, défi inchangé ; passer chl-001 à CLOSED laisse part-001, part-002 et part-003 ACTIVE | U + I | `dom/challenge`, `api/f6_admin` | à faire |
+| F6-R06 défi CLOSED en lecture seule | `f6_r06_defi_closed_lecture_seule` : `PUT` sur chl-004 → 409 `INVALID_STATE`, défi inchangé ; passer chl-001 à CLOSED laisse part-001, part-002 et part-003 ACTIVE | U + I | `dom/challenge`, `api/f6_admin` | en cours (domaine et base faits, route à faire) |
 | TECH-05 santé, en-têtes, site | `tech_05_health_verifie_la_base`, `tech_05_health_503_si_la_base_ne_repond_pas` ([hosting.md](hosting.md) → Healthcheck) ; `tech_05_en_tetes_de_securite`, `tech_05_request_id_toujours_genere_par_le_serveur` ([security.md](security.md) → En-têtes, Journaux) ; `tech_05_site_react_pour_les_autres_chemins` ([architecture.md](architecture.md)) | I | `api/socle` | fait |
 
 ## Règles de gestion → exigences
