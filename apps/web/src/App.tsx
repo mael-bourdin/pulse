@@ -2,8 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { BareLayout, Layout } from './layout/Layout'
 import { Challenges } from './pages/Challenges'
+import { Dashboard } from './pages/Dashboard'
 import { NotFound } from './pages/NotFound'
 import { Placeholder } from './pages/Placeholder'
+import { Progress } from './pages/Progress'
 
 // Aucune mise en cache longue : la session et les données viennent toujours de l'API (ADR-10).
 const queryClient = new QueryClient({
@@ -22,10 +24,10 @@ export function App() {
             <Route path="/admin/*" element={<Placeholder title="Administration PULSE" ticket="F6" />} />
           </Route>
           <Route element={<Layout />}>
-            <Route index element={<Placeholder title="Mon espace" ticket="F5" />} />
+            <Route index element={<Dashboard />} />
             <Route path="objectifs" element={<Placeholder title="Mes objectifs" ticket="F3" />} />
             <Route path="defis/:challengeId?" element={<Challenges />} />
-            <Route path="progression" element={<Placeholder title="Ma progression" ticket="F5" />} />
+            <Route path="progression" element={<Progress />} />
             <Route path="preferences" element={<Placeholder title="Mes préférences" ticket="F2" />} />
             <Route path="*" element={<NotFound />} />
           </Route>
