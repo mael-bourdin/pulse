@@ -121,7 +121,7 @@ goal-004 appartient à Samira, goal-006 à Chloé : ces cas se testent avec leur
 | ACC-SEC-04 autorisation côté serveur | F1-R28, F6-R01, F6-R09 | I | `api/f1_session`, `api/f6_admin` | à faire |
 | ACC-SEC-05 réponses du service contrôlées | F1-R23 | I (faux service) | `api/f1_session` | à faire |
 | ACC-SEC-06 400/401/403/503 distingués | F1-R22, F1-R26 | I | `api/f1_session` | à faire |
-| ACC-SEC-07 messages d'erreur sans trace, chemin interne ni configuration | F1-R11, F1-R31, catalogue d'erreurs et `AppError` ([api/endpoints.md](api/endpoints.md#erreurs)) | I | `sim`, `api/security` : `acc_sec_07_panique_500_generique` (route de test qui panique → 500 `INTERNAL_ERROR`, message générique) ; `acc_sec_07_auth_injoignable_sans_url` (service d'auth injoignable → 503 `AUTH_UNAVAILABLE`, corps sans `AUTH_SERVICE_URL`, hôte, port ni message d'erreur `reqwest`) | à faire |
+| ACC-SEC-07 messages d'erreur sans trace, chemin interne ni configuration | F1-R11, F1-R31, catalogue d'erreurs et `AppError` ([api/endpoints.md](api/endpoints.md#erreurs)) | I | `sim`, `api/socle` : `acc_sec_07_panique_500_generique` (route de test qui panique → 500 `INTERNAL_ERROR`, message générique) ; `acc_sec_07_auth_injoignable_sans_url` (service d'auth injoignable → 503 `AUTH_UNAVAILABLE`, corps sans `AUTH_SERVICE_URL`, hôte, port ni message d'erreur `reqwest`) | en cours (panique faite) |
 | ACC-QUAL-01 code PULSE et simulateur séparés | [architecture.md](architecture.md) (crates distinctes) | R | — | à faire |
 | ACC-QUAL-02 appels d'auth regroupés | F1-R20 | R + outil (`reqwest` utilisé seulement dans `auth_client`) | — | à faire |
 | ACC-QUAL-03 cohérent avec DATA | [data-model.md](data-model.md) | E2E | `e2e/rec-*` | à faire |
@@ -161,6 +161,7 @@ Ces exigences ne viennent d'aucun critère ACC ni scénario REC. Leur test porte
 | F4-R11 statut jamais calculé | `f4_r11_statut_jamais_calcule` : avec une date du jour après la fin de chl-001 (2026-02-28), chl-001 reste OPEN et Mehdi le rejoint → 200 ; chl-003 reste UPCOMING | I | `api/f4_challenges` | à faire |
 | F5-R06 aucune comparaison | Revue de `ProgressSummary` et de `/progression` : ni classement, ni moyenne, ni nombre de participants. L'absence de données d'autrui est testée par ACC-PROG-03 | R | — | à faire |
 | F6-R06 défi CLOSED en lecture seule | `f6_r06_defi_closed_lecture_seule` : `PUT` sur chl-004 → 409 `INVALID_STATE`, défi inchangé ; passer chl-001 à CLOSED laisse part-001, part-002 et part-003 ACTIVE | U + I | `dom/challenge`, `api/f6_admin` | à faire |
+| TECH-05 santé, en-têtes, site | `tech_05_health_verifie_la_base`, `tech_05_health_503_si_la_base_ne_repond_pas` ([hosting.md](hosting.md) → Healthcheck) ; `tech_05_en_tetes_de_securite`, `tech_05_request_id_toujours_genere_par_le_serveur` ([security.md](security.md) → En-têtes, Journaux) ; `tech_05_site_react_pour_les_autres_chemins` ([architecture.md](architecture.md)) | I | `api/socle` | fait |
 
 ## Règles de gestion → exigences
 

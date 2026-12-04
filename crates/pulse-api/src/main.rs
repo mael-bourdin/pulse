@@ -59,13 +59,21 @@ async fn serve(config: Config) -> Result<(), String> {
         .map_err(|e| format!("Serveur arrêté : {e}"))
 }
 
-/// Railway arrête l'ancienne version par SIGTERM, pas par Ctrl-C.
+/// Railway arrête l'ancienne version par SIGTERM, pas par Ctrl-C. SIGTERM n'existe
+/// que sous Unix : sous Windows (poste de développement), seul Ctrl-C arrête le serveur.
 async fn shutdown_signal() {
-    let mut terminate = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
-        .expect("écoute de SIGTERM");
+    #[cfg(unix)]
+    let terminate = async {
+        tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+            .expect("écoute de SIGTERM")
+            .recv()
+            .await;
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
     tokio::select! {
         _ = tokio::signal::ctrl_c() => {}
-        _ = terminate.recv() => {}
+        _ = terminate => {}
     }
 }
 

@@ -15,6 +15,7 @@ use serde_json::json;
 use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
 use tower::ServiceExt;
+use tower::util::MapRequestLayer;
 use tower_http::catch_panic::CatchPanicLayer;
 use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
 use tower_http::services::{ServeDir, ServeFile};
@@ -55,18 +56,27 @@ pub fn pool(database_url: &str) -> Result<PgPool, sqlx::Error> {
 pub fn app(state: AppState) -> Router {
     let site = ServeDir::new(&state.config.web_dist_dir)
         .fallback(ServeFile::new(state.config.web_dist_dir.join("index.html")));
-    let hsts = state.config.cookie_secure.then(|| {
+    let cookie_secure = state.config.cookie_secure;
+    let routes = Router::new()
+        .route("/health", get(health))
+        .nest("/api/v1", api())
+        .method_not_allowed_fallback(|| async { AppError::MethodNotAllowed })
+        .fallback(move |request: Request| site_or_api_not_found(site.clone(), request))
+        .with_state(state);
+    with_layers(routes, cookie_secure)
+}
+
+/// Couches communes à toutes les réponses : limite de corps, panique → 500 générique,
+/// en-têtes de sécurité, journaux et identifiant de requête. Publique pour que les tests
+/// les posent sur leurs propres routes.
+pub fn with_layers(routes: Router, cookie_secure: bool) -> Router {
+    let hsts = cookie_secure.then(|| {
         SetResponseHeaderLayer::overriding(
             header::STRICT_TRANSPORT_SECURITY,
             HeaderValue::from_static("max-age=31536000"),
         )
     });
-
-    Router::new()
-        .route("/health", get(health))
-        .nest("/api/v1", api())
-        .method_not_allowed_fallback(|| async { AppError::MethodNotAllowed })
-        .fallback(move |request: Request| site_or_api_not_found(site.clone(), request))
+    routes
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
         .layer(CatchPanicLayer::custom(|_| {
             AppError::Internal("panique dans un handler".into()).into_response()
@@ -92,7 +102,12 @@ pub fn app(state: AppState) -> Router {
         )
         .layer(PropagateRequestIdLayer::new(REQUEST_ID))
         .layer(SetRequestIdLayer::new(REQUEST_ID, MakeRequestUuid))
-        .with_state(state)
+        // L'identifiant vient toujours du serveur : un client ne peut rien écrire
+        // dans les journaux par cet en-tête (spec/security.md → Journaux).
+        .layer(MapRequestLayer::new(|mut request: Request| {
+            request.headers_mut().remove(REQUEST_ID);
+            request
+        }))
 }
 
 async fn site_or_api_not_found(site: ServeDir<ServeFile>, request: Request) -> Response {

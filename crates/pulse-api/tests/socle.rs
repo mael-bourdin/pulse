@@ -1,30 +1,36 @@
 //! Socle de pulse-api (TECH-05) : santé, en-têtes, erreurs au format commun, site React.
 
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
-use axum::routing::post;
+use axum::routing::{get as route_get, post};
 use http_body_util::BodyExt;
 use pulse_api::config::Config;
 use pulse_api::error::ApiJson;
-use pulse_api::{AppState, BODY_LIMIT, app};
+use pulse_api::{AppState, BODY_LIMIT, app, with_layers};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tower::ServiceExt;
 
+/// Site de test écrit une seule fois : les tests tournent en parallèle, et réécrire
+/// `index.html` pendant qu'un autre test le sert donnerait une réponse vide.
 fn site_dir() -> PathBuf {
-    let dir = std::env::temp_dir().join("pulse-api-tests-site");
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(
-        dir.join("index.html"),
-        "<!doctype html><title>PULSE</title>",
-    )
-    .unwrap();
-    dir
+    static DIR: OnceLock<PathBuf> = OnceLock::new();
+    DIR.get_or_init(|| {
+        let dir = std::env::temp_dir().join(format!("pulse-api-tests-site-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("index.html"),
+            "<!doctype html><title>PULSE</title>",
+        )
+        .unwrap();
+        dir
+    })
+    .clone()
 }
 
 fn test_app(pool: PgPool) -> Router {
@@ -94,6 +100,18 @@ async fn tech_05_en_tetes_de_securite(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn tech_05_request_id_toujours_genere_par_le_serveur(pool: PgPool) {
+    let request = Request::get("/health")
+        .header("x-request-id", "alice@example.com")
+        .body(Body::empty())
+        .unwrap();
+    let (_, headers, _) = send(test_app(pool), request).await;
+    let id = headers["x-request-id"].to_str().unwrap();
+    assert_ne!(id, "alice@example.com");
+    assert_eq!(id.len(), 36, "UUID attendu : {id}");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn acc_gen_06_route_inconnue_404_json(pool: PgPool) {
     let app = test_app(pool);
     for uri in ["/api/v1/inconnue", "/api/v1/", "/api/inconnue"] {
@@ -133,12 +151,21 @@ struct Payload {
 }
 
 fn json_router() -> Router {
-    Router::new()
+    let routes = Router::new()
         .route(
             "/t",
             post(|ApiJson(_): ApiJson<Payload>| async { StatusCode::NO_CONTENT }),
         )
-        .layer(axum::extract::DefaultBodyLimit::max(BODY_LIMIT))
+        .route(
+            "/panique",
+            route_get(|| async {
+                panic!("DATABASE_URL=postgres://secret@/etc/pulse");
+                #[allow(unreachable_code)]
+                StatusCode::OK
+            }),
+        );
+    // Mêmes couches que l'application : la limite de 16 Ko testée est bien celle d'`app()`.
+    with_layers(routes, false)
 }
 
 fn post_json(body: impl Into<Body>) -> Request<Body> {
@@ -219,4 +246,18 @@ async fn acc_sec_03_corps_trop_gros_413() {
     let (status, _, json) = send(json_router(), post_json(big)).await;
     assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
     assert_eq!(json["code"], "PAYLOAD_TOO_LARGE");
+}
+
+#[tokio::test]
+async fn acc_sec_07_panique_500_generique() {
+    let (status, headers, json) = send(json_router(), get("/panique")).await;
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(json["code"], "INTERNAL_ERROR");
+    let text = json.to_string();
+    assert!(
+        !text.contains("DATABASE_URL") && !text.contains("/etc/"),
+        "{text}"
+    );
+    assert!(json.get("details").is_none());
+    assert_eq!(headers[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
 }
