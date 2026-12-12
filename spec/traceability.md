@@ -25,7 +25,7 @@ Mettre le statut à jour dans la PR qui fait passer le test.
 | ACC-GEN-03 logique effective et données DATA | [data-model.md](data-model.md) (seed) | E2E | `e2e/rec-*` | à faire |
 | ACC-GEN-04 fonctionne sans le SI réel | F1-R20 | I | `api/f1_session` | à faire |
 | ACC-GEN-05 composants historiques non modifiés | ADR-01, ADR-03 | R | — | à faire |
-| ACC-GEN-06 erreurs compréhensibles | F1-R22 à R26, [api/endpoints.md](api/endpoints.md) | I + E2E | `api/socle` (404 et 405 en JSON), `api/security`, `e2e/rec-02`, `e2e/rec-04` | en cours (socle fait) |
+| ACC-GEN-06 erreurs compréhensibles | F1-R22 à R26, [api/endpoints.md](api/endpoints.md) | I + E2E | `api/socle` (404 et 405 en JSON), `api/f1_session` (`acc_gen_06_limite_429_json`, codes de connexion et de session), `api/security`, `e2e/rec-02`, `e2e/rec-04` | en cours (socle et F1 API faits) |
 | ACC-GEN-07 données individuelles isolées | F6-R07, F4-R09, F5-R01 | I | `api/f6_admin`, `api/security` | à faire |
 
 ## F1 — Authentification (ACC-AUTH)
@@ -36,14 +36,14 @@ Mettre le statut à jour dans la PR qui fait passer le test.
 | ACC-AUTH-02 | F1-R01 | I | `sim` | à faire |
 | ACC-AUTH-03 | F1-R03 | I | `sim` | à faire |
 | ACC-AUTH-04 | F1-R04 | I | `sim` | à faire |
-| ACC-AUTH-05 | F1-R05, F1-R22, F1-R30 | I + E2E | `sim`, `api/f1_session`, `e2e/rec-02` | à faire |
+| ACC-AUTH-05 | F1-R05, F1-R22, F1-R30 | I + E2E | `sim` (F1-B) ; `api/f1_session` : `acc_auth_05_limite_ip_non_contournable`, `acc_auth_05_x_real_ip_ignore_sans_proxy`, `acc_sec_06_connexion_codes_distincts` (401) ; `e2e/rec-02` ; en ligne, les six `curl` à la main | API faite, E2E et vérification en ligne à faire |
 | ACC-AUTH-06 | F1-R06, F1-R22 | I + E2E | `sim`, `api/f1_session`, `e2e/rec-03` | à faire |
 | ACC-AUTH-07 | F1-R07, F1-R12, F1-R22, F1-R26 | I + E2E | `sim`, `api/f1_session`, `e2e/rec-04` | à faire |
 | ACC-AUTH-08 | F1-R08, F1-R09, F1-R25 | I + E2E | `sim`, `api/f1_session`, `e2e/rec-05` | à faire |
 | ACC-AUTH-09 | F1-R02, F1-R10 | I | `sim` | à faire |
 | ACC-AUTH-10 | F1-R20 | I + R | `api/f1_session` : `acc_auth_10_seul_auth_client_appelle_le_service` | fait |
 | ACC-AUTH-11 | F1-R20 | I | `api/f1_session` : `acc_auth_11_url_configurable` (faux service sur port libre) | fait |
-| ACC-AUTH-12 | F1-R24, F1-R25 | I | `api/f1_session` : `acc_auth_12_un_seul_appel_me_par_requete` (R25) ; cookie posé à la connexion avec F1-E (R24) | en cours |
+| ACC-AUTH-12 | F1-R24, F1-R25 | I | `api/f1_session` : `acc_auth_12_contexte_utilisateur`, `acc_auth_12_cookie_secure_en_ligne`, `acc_auth_12_un_seul_appel_me_par_requete` | fait |
 | ACC-AUTH-13 | F1-R28 | I | `api/f1_session` : `acc_auth_13_user_refuse_admin` | fait |
 | ACC-AUTH-14 | F1-R28, F1-R40 | I | `api/f1_session` : `acc_auth_14_admin_accede` (R28) ; redirection R40 avec F1-G | en cours |
 | ACC-AUTH-15 | F1-R28, F1-R41 | I | `api/f1_session` : `acc_auth_13_user_refuse_admin`, `acc_sec_04_admin_refuse_espace_personnel` (R28) ; garde de route R41 avec F1-G | en cours |
@@ -117,7 +117,7 @@ goal-004 appartient à Samira, goal-006 à Chloé : ces cas se testent avec leur
 |---|---|---|---|---|
 | ACC-SEC-01 aucun secret versionné | [security.md](security.md) | R + outil (gitleaks dans `make check` et le job CI `secrets`, bloquant) | `.github/workflows/ci.yml`, `Makefile` | fait |
 | ACC-SEC-02 mots de passe de démo jamais renvoyés | F1-R02, F1-R10 | I | `sim`, `api/security` | à faire |
-| ACC-SEC-03 entrées validées | F1-R21, F2-R04, F3-R04, F6-R04, [api/endpoints.md](api/endpoints.md) (nombre en chaîne : `acc_sec_03_nombre_en_chaine_400`) | U + I | `api/socle` (ApiJson), `dom/*`, `api/*` | en cours (rejets JSON faits) |
+| ACC-SEC-03 entrées validées | F1-R21, F2-R04, F3-R04, F6-R04, [api/endpoints.md](api/endpoints.md) (nombre en chaîne : `acc_sec_03_nombre_en_chaine_400`) | U + I | `api/socle` (ApiJson), `api/f1_session` : `acc_sec_03_connexion_invalide_400`, `acc_sec_03_connexion_415_413` ; `dom/*`, `api/*` | en cours (rejets JSON et connexion faits) |
 | ACC-SEC-04 autorisation côté serveur | F1-R28, F6-R01, F6-R09 | I | `api/f1_session` : `acc_sec_04_admin_refuse_espace_personnel`, `acc_sec_04_role_inconnu_refuse`, `acc_sec_04_current_user_sans_couche_500` ; `acc_sec_04_chaque_route_protegee` quand les routes de F2 à F6 existeront ; `api/f6_admin` | en cours |
 | ACC-SEC-05 réponses du service contrôlées | F1-R23 | I (faux service) | `api/f1_session` : `acc_sec_05_reponse_invalide_503`, `acc_sec_05_role_ou_statut_inconnu_403` | fait |
 | ACC-SEC-06 400/401/403/503 distingués | F1-R22, F1-R26 | I | `api/f1_session` : `acc_sec_06_codes_distincts` (client) ; routes avec F1-D et F1-E | en cours |
