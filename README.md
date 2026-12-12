@@ -75,7 +75,7 @@ Analyse complète : [security.md](spec/security.md). L'essentiel :
 | Risque | Parade |
 |---|---|
 | Vol de session par XSS | Jeton dans un cookie `HttpOnly`, jamais lisible en JavaScript ; CSP stricte (`default-src 'self'`) |
-| Requête forgée depuis un autre site (CSRF) | `SameSite=Strict`, `Origin` vérifié sur les écritures (403 avant tout appel au service), `Content-Type: application/json` exigé (ADR-11) |
+| Requête forgée depuis un autre site (CSRF) | `SameSite=Strict`, `Origin` vérifié sur les écritures (403 avant tout appel au service), `Content-Type: application/json` exigé sur les écritures avec corps (ADR-11) |
 | Accès hors de son rôle | Contrôle **côté API** par une couche posée sur chaque groupe de routes : USER seulement sur `/me/*`, FUNCTIONAL_ADMIN seulement sur `/admin/*` (ADR-27). La garde de l'interface n'est qu'un confort |
 | Deviner si un compte existe | Même 401 et même temps de réponse que l'adresse existe ou non (haché factice) ; limite par IP, jamais par e-mail |
 | Force brute | 5 essais par minute et par IP sur la connexion. Derrière Railway, l'IP est lue dans `X-Real-IP`, jamais dans `X-Forwarded-For`, que le client peut falsifier |
@@ -91,10 +91,10 @@ Conformément au CDC §9 et à ADR-25, l'équipe a utilisé des assistants de co
 - **Règles** :
   - tout ce qui est fusionné est relu par un autre membre, testé, et son auteur sait l'expliquer (constitution §11) ;
   - chaque test porte l'identifiant du critère qu'il vérifie ;
-  - les décisions restent humaines et sont consignées dans [decisions.md](spec/decisions.md).
+  - les décisions restent humaines et sont consignées dans [decisions.md](spec/decisions.md) ;
   - l'IA ne décide ni d'une exigence ni d'une fusion ;
   - aucun secret ni aucune donnée réelle ne lui est confié : le projet ne manipule que les données fictives de HAC-DATA-001.
-- **Historique Git** : aucune ligne de co-auteur IA, conformément à ADR-26 (hook `commit-msg`). Chaque commit est attribué au membre qui l'a relu et qui en répond. L'usage de l'IA est déclaré ici, une fois pour tout le projet.
+- **Historique Git** : aucune ligne de co-auteur IA, conformément à ADR-26 (hook `commit-msg`). Chaque commit est attribué à l'auteur de la PR, qui sait expliquer son code ; un autre membre la relit avant fusion. L'usage de l'IA est déclaré ici, une fois pour tout le projet.
 
 ### Limites connues
 
