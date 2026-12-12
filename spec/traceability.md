@@ -41,13 +41,13 @@ Mettre le statut à jour dans la PR qui fait passer le test.
 | ACC-AUTH-07 | F1-R07, F1-R12, F1-R22, F1-R26 | I + E2E | `sim`, `api/f1_session`, `e2e/rec-04` | à faire |
 | ACC-AUTH-08 | F1-R08, F1-R09, F1-R25 | I + E2E | `sim`, `api/f1_session`, `e2e/rec-05` | à faire |
 | ACC-AUTH-09 | F1-R02, F1-R10 | I | `sim` | à faire |
-| ACC-AUTH-10 | F1-R20 | I + R | `api/f1_session` | à faire |
-| ACC-AUTH-11 | F1-R20 | I | `api/f1_session` | à faire |
+| ACC-AUTH-10 | F1-R20 | I + R | `api/f1_session` : `acc_auth_10_seul_auth_client_appelle_le_service` | fait |
+| ACC-AUTH-11 | F1-R20 | I | `api/f1_session` : `acc_auth_11_url_configurable` (faux service sur port libre) | fait |
 | ACC-AUTH-12 | F1-R24, F1-R25 | I | `api/f1_session` | à faire |
 | ACC-AUTH-13 | F1-R28 | I | `api/f1_session` | à faire |
 | ACC-AUTH-14 | F1-R28, F1-R40 | I | `api/f1_session` | à faire |
 | ACC-AUTH-15 | F1-R28, F1-R41 | I | `api/f1_session` | à faire |
-| ACC-AUTH-16 | F1-R22, F1-R23, F1-R26, F1-R43 | I | `api/f1_session` | à faire |
+| ACC-AUTH-16 | F1-R22, F1-R23, F1-R26, F1-R43 | I | `api/f1_session` : correspondance des erreurs dans `auth_client` (`acc_sec_06_codes_distincts`) ; `acc_auth_16_*` avec la session (F1-D) | en cours |
 
 ## F2 — Préférences (ACC-PREF)
 
@@ -119,11 +119,11 @@ goal-004 appartient à Samira, goal-006 à Chloé : ces cas se testent avec leur
 | ACC-SEC-02 mots de passe de démo jamais renvoyés | F1-R02, F1-R10 | I | `sim`, `api/security` | à faire |
 | ACC-SEC-03 entrées validées | F1-R21, F2-R04, F3-R04, F6-R04, [api/endpoints.md](api/endpoints.md) (nombre en chaîne : `acc_sec_03_nombre_en_chaine_400`) | U + I | `api/socle` (ApiJson), `dom/*`, `api/*` | en cours (rejets JSON faits) |
 | ACC-SEC-04 autorisation côté serveur | F1-R28, F6-R01, F6-R09 | I | `api/f1_session`, `api/f6_admin` | à faire |
-| ACC-SEC-05 réponses du service contrôlées | F1-R23 | I (faux service) | `api/f1_session` | à faire |
-| ACC-SEC-06 400/401/403/503 distingués | F1-R22, F1-R26 | I | `api/f1_session` | à faire |
-| ACC-SEC-07 messages d'erreur sans trace, chemin interne ni configuration | F1-R11, F1-R31, catalogue d'erreurs et `AppError` ([api/endpoints.md](api/endpoints.md#erreurs)) | I | `sim`, `api/socle` : `acc_sec_07_panique_500_generique` (route de test qui panique → 500 `INTERNAL_ERROR`, message générique) ; `acc_sec_07_auth_injoignable_sans_url` (service d'auth injoignable → 503 `AUTH_UNAVAILABLE`, corps sans `AUTH_SERVICE_URL`, hôte, port ni message d'erreur `reqwest`) | en cours (panique faite) |
+| ACC-SEC-05 réponses du service contrôlées | F1-R23 | I (faux service) | `api/f1_session` : `acc_sec_05_reponse_invalide_503`, `acc_sec_05_role_ou_statut_inconnu_403` | fait |
+| ACC-SEC-06 400/401/403/503 distingués | F1-R22, F1-R26 | I | `api/f1_session` : `acc_sec_06_codes_distincts` (client) ; routes avec F1-D et F1-E | en cours |
+| ACC-SEC-07 messages d'erreur sans trace, chemin interne ni configuration | F1-R11, F1-R31, catalogue d'erreurs et `AppError` ([api/endpoints.md](api/endpoints.md#erreurs)) | I | `sim`, `api/socle` : `acc_sec_07_panique_500_generique` (route de test qui panique → 500 `INTERNAL_ERROR`, message générique) ; `acc_sec_07_auth_injoignable_sans_url` (service d'auth injoignable → 503 `AUTH_UNAVAILABLE`, corps sans `AUTH_SERVICE_URL`, hôte, port ni message d'erreur `reqwest`) — fait dans `api/f1_session` | en cours (panique et service injoignable faits) |
 | ACC-QUAL-01 code PULSE et simulateur séparés | [architecture.md](architecture.md) (crates distinctes) | R | — | à faire |
-| ACC-QUAL-02 appels d'auth regroupés | F1-R20 | R + outil (`reqwest` utilisé seulement dans `auth_client`) | — | à faire |
+| ACC-QUAL-02 appels d'auth regroupés | F1-R20 | R + outil (`reqwest` utilisé seulement dans `auth_client`) | `api/f1_session` : `acc_auth_10_seul_auth_client_appelle_le_service` | fait |
 | ACC-QUAL-03 cohérent avec DATA | [data-model.md](data-model.md) | I + E2E | `api/seed` (`acc_qual_03_seed_conforme_a_hac_data_001`), `e2e/rec-*` | en cours (seed fait) |
 
 ## Scénarios de recette (REC)

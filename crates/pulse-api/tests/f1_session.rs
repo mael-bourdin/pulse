@@ -1,0 +1,320 @@
+//! F1 côté PULSE : client du service d'auth (F1-R20, F1-R22, F1-R23).
+//!
+//! `pulse-api` ne dépend pas du simulateur (ADR-12) : ces tests lancent un faux service
+//! HAC-API-001 sur un port libre, qui renvoie la réponse voulue, y compris invalide.
+
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use axum::Router;
+use axum::extract::Request;
+use axum::http::{StatusCode, header};
+use axum::response::IntoResponse;
+use http_body_util::BodyExt;
+use pulse_api::auth_client::{AuthClient, Identity, Role};
+use pulse_api::error::AppError;
+use serde_json::{Value, json};
+
+const TIMEOUT: Duration = Duration::from_millis(300);
+
+#[derive(Clone)]
+struct Reply {
+    status: u16,
+    body: String,
+    delay: Duration,
+}
+
+fn reply(status: u16, body: Value) -> Reply {
+    Reply {
+        status,
+        body: body.to_string(),
+        delay: Duration::ZERO,
+    }
+}
+
+fn identity_json() -> Value {
+    json!({
+        "userId": "usr-10027",
+        "email": "alex.martin@demo.healthaicoach.fr",
+        "displayName": "Alex Martin",
+        "role": "USER",
+        "accountStatus": "ACTIVE"
+    })
+}
+
+fn login_json() -> Value {
+    let mut body = identity_json();
+    body["accessToken"] = json!("jeton-opaque");
+    body["tokenType"] = json!("Bearer");
+    body["expiresIn"] = json!(3600);
+    body
+}
+
+/// Appels reçus par le faux service : chemin et en-tête `Authorization`.
+type Calls = Arc<Mutex<Vec<(String, Option<String>)>>>;
+
+/// Lance un faux service d'auth sur un port libre ; renvoie son URL et ses appels reçus.
+async fn fake_service(login: Reply, me: Reply) -> (String, Calls) {
+    let calls: Calls = Arc::default();
+    let recorded = calls.clone();
+    let router = Router::new().fallback(move |request: Request| {
+        let (calls, login, me) = (recorded.clone(), login.clone(), me.clone());
+        async move {
+            let path = request.uri().path().to_owned();
+            let authorization = request
+                .headers()
+                .get(header::AUTHORIZATION)
+                .map(|value| value.to_str().unwrap().to_owned());
+            calls.lock().unwrap().push((path.clone(), authorization));
+            let reply = match path.as_str() {
+                "/api/v1/auth/login" => login,
+                "/api/v1/auth/me" => me,
+                _ => return StatusCode::NOT_FOUND.into_response(),
+            };
+            tokio::time::sleep(reply.delay).await;
+            (
+                StatusCode::from_u16(reply.status).unwrap(),
+                [(header::CONTENT_TYPE, "application/json")],
+                reply.body,
+            )
+                .into_response()
+        }
+    });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+    (format!("http://{address}"), calls)
+}
+
+async fn client_for(login: Reply, me: Reply) -> (AuthClient, Calls) {
+    let (url, calls) = fake_service(login, me).await;
+    (AuthClient::new(&url, TIMEOUT).unwrap(), calls)
+}
+
+async fn login_error(login: Reply) -> AppError {
+    let (client, _) = client_for(login, reply(200, identity_json())).await;
+    client
+        .login("alex.martin@demo.healthaicoach.fr", "x")
+        .await
+        .unwrap_err()
+}
+
+async fn me_error(me: Reply) -> AppError {
+    let (client, _) = client_for(reply(200, login_json()), me).await;
+    client.me("jeton-opaque").await.unwrap_err()
+}
+
+/// URL d'un port où plus rien n'écoute : connexion refusée.
+async fn closed_port_url() -> String {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    drop(listener);
+    format!("http://{address}")
+}
+
+#[tokio::test]
+async fn acc_auth_11_url_configurable() {
+    let (url, calls) = fake_service(reply(200, login_json()), reply(200, identity_json())).await;
+    // `AUTH_SERVICE_URL` sans préfixe, avec ou sans `/` final : le client ajoute `/api/v1/auth`.
+    let client = AuthClient::new(&format!("{url}/"), TIMEOUT).unwrap();
+
+    let login = client
+        .login("alex.martin@demo.healthaicoach.fr", "DemoPassword!")
+        .await
+        .unwrap();
+    let alex = Identity {
+        user_id: "usr-10027".into(),
+        email: "alex.martin@demo.healthaicoach.fr".into(),
+        display_name: "Alex Martin".into(),
+        role: Role::User,
+    };
+    assert_eq!(login.identity, alex);
+    assert_eq!(login.access_token, "jeton-opaque");
+    assert_eq!(login.expires_in, 3600);
+
+    assert_eq!(client.me("jeton-opaque").await.unwrap(), alex);
+    assert_eq!(
+        *calls.lock().unwrap(),
+        [
+            ("/api/v1/auth/login".to_owned(), None),
+            (
+                "/api/v1/auth/me".to_owned(),
+                Some("Bearer jeton-opaque".to_owned())
+            ),
+        ]
+    );
+}
+
+/// ACC-AUTH-10 et ACC-QUAL-02 : `auth_client` est le seul module qui appelle le service.
+#[test]
+fn acc_auth_10_seul_auth_client_appelle_le_service() {
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut files = vec![src];
+    let mut offenders = Vec::new();
+    while let Some(path) = files.pop() {
+        if path.is_dir() {
+            files.extend(std::fs::read_dir(&path).unwrap().map(|e| e.unwrap().path()));
+        } else if path.file_name().unwrap() != "auth_client.rs" {
+            let code = std::fs::read_to_string(&path).unwrap();
+            if code.contains("reqwest") || code.contains("/api/v1/auth") {
+                offenders.push(path);
+            }
+        }
+    }
+    assert!(
+        offenders.is_empty(),
+        "appel au service hors d'auth_client : {offenders:?}"
+    );
+}
+
+#[tokio::test]
+async fn acc_sec_06_codes_distincts() {
+    let error = json!({ "code": "X", "message": "x" });
+    // Connexion (F1-R22).
+    for (status, code) in [
+        (400, "LOGIN_INVALID_REQUEST"),
+        (401, "LOGIN_INVALID_CREDENTIALS"),
+        (403, "ACCOUNT_DISABLED"),
+        (503, "AUTH_UNAVAILABLE"),
+    ] {
+        assert_eq!(login_error(reply(status, error.clone())).await.code(), code);
+    }
+    assert!(matches!(
+        login_error(reply(403, error.clone())).await,
+        AppError::AccountDisabledAtLogin
+    ));
+    // En cours de session (F1-R26).
+    for (status, code) in [
+        (401, "SESSION_EXPIRED"),
+        (403, "ACCOUNT_DISABLED"),
+        (503, "AUTH_UNAVAILABLE"),
+    ] {
+        assert_eq!(me_error(reply(status, error.clone())).await.code(), code);
+    }
+    assert!(matches!(
+        me_error(reply(403, error)).await,
+        AppError::AccountDisabled
+    ));
+}
+
+#[tokio::test]
+async fn acc_sec_05_reponse_invalide_503() {
+    let mut cases: Vec<(&str, Reply)> = vec![
+        (
+            "JSON invalide",
+            Reply {
+                status: 200,
+                body: "pas du json".into(),
+                delay: Duration::ZERO,
+            },
+        ),
+        ("statut non prévu", reply(500, login_json())),
+        ("statut 404", reply(404, login_json())),
+    ];
+    for field in [
+        "userId",
+        "email",
+        "displayName",
+        "role",
+        "accountStatus",
+        "accessToken",
+        "tokenType",
+        "expiresIn",
+    ] {
+        let mut body = login_json();
+        body.as_object_mut().unwrap().remove(field);
+        cases.push((field, reply(200, body)));
+    }
+    for (label, field, value) in [
+        ("tokenType ≠ Bearer", "tokenType", json!("Basic")),
+        ("expiresIn nul", "expiresIn", json!(0)),
+        ("expiresIn négatif", "expiresIn", json!(-60)),
+        ("expiresIn en chaîne", "expiresIn", json!("3600")),
+        ("accessToken vide", "accessToken", json!("")),
+        ("role non textuel", "role", json!(1)),
+    ] {
+        let mut body = login_json();
+        body[field] = value;
+        cases.push((label, reply(200, body)));
+    }
+    cases.push((
+        "délai dépassé",
+        Reply {
+            delay: TIMEOUT * 3,
+            ..reply(200, login_json())
+        },
+    ));
+    for (label, login) in cases {
+        let error = login_error(login).await;
+        assert_eq!(error.code(), "AUTH_UNAVAILABLE", "{label}");
+    }
+
+    // Même règle sur `/me`.
+    let mut body = identity_json();
+    body.as_object_mut().unwrap().remove("userId");
+    for (label, me) in [
+        ("JSON invalide", reply(200, json!("texte"))),
+        ("champ manquant", reply(200, body)),
+        ("statut non prévu", reply(500, identity_json())),
+    ] {
+        assert_eq!(me_error(me).await.code(), "AUTH_UNAVAILABLE", "{label}");
+    }
+
+    // Connexion refusée.
+    let client = AuthClient::new(&closed_port_url().await, TIMEOUT).unwrap();
+    let error = client.login("a@b.c", "x").await.unwrap_err();
+    assert_eq!(error.code(), "AUTH_UNAVAILABLE");
+    assert_eq!(
+        client.me("jeton").await.unwrap_err().code(),
+        "AUTH_UNAVAILABLE"
+    );
+}
+
+#[tokio::test]
+async fn acc_sec_05_role_ou_statut_inconnu_403() {
+    let mut unknown_role = login_json();
+    unknown_role["role"] = json!("SUPERVISOR");
+    assert_eq!(
+        login_error(reply(200, unknown_role.clone())).await.code(),
+        "FORBIDDEN"
+    );
+    assert_eq!(me_error(reply(200, unknown_role)).await.code(), "FORBIDDEN");
+
+    for status in ["DISABLED", "SUSPENDED"] {
+        let mut body = login_json();
+        body["accountStatus"] = json!(status);
+        assert!(matches!(
+            login_error(reply(200, body.clone())).await,
+            AppError::AccountDisabledAtLogin
+        ));
+        assert!(matches!(
+            me_error(reply(200, body)).await,
+            AppError::AccountDisabled
+        ));
+    }
+}
+
+#[tokio::test]
+async fn acc_sec_07_auth_injoignable_sans_url() {
+    let url = closed_port_url().await;
+    let port = url.rsplit(':').next().unwrap().to_owned();
+    let client = AuthClient::new(&url, TIMEOUT).unwrap();
+    let response = client
+        .login("a@b.c", "x")
+        .await
+        .unwrap_err()
+        .into_response();
+    assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+    let bytes = response.into_body().collect().await.unwrap().to_bytes();
+    let body = String::from_utf8(bytes.to_vec()).unwrap();
+    assert_eq!(
+        serde_json::from_str::<Value>(&body).unwrap(),
+        json!({
+            "code": "AUTH_UNAVAILABLE",
+            "message": "Le service de connexion est momentanément indisponible."
+        })
+    );
+    for leak in ["127.0.0.1", port.as_str(), "http", "error", "/api/v1/auth"] {
+        assert!(!body.contains(leak), "« {leak} » dans {body}");
+    }
+}
