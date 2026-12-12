@@ -18,6 +18,12 @@
     { "type": "chore", "section": "Maintenance", "hidden": true }
   ],
   "packages": {
-    ".": { "package-name": "pulse" }
+    ".": {
+      "package-name": "pulse",
+      "extra-files": [
+        { "type": "toml", "path": "Cargo.toml", "jsonpath": "$.workspace.package.version" },
+        { "type": "json", "path": "apps/web/package.json", "jsonpath": "$.version" }
+      ]
+    }
   }
 }
