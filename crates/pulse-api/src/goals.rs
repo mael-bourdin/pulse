@@ -140,12 +140,11 @@ async fn create(
         return Err(AppError::Validation(errors));
     };
 
-    let goal_id: String =
-        sqlx::query_scalar("SELECT 'goal-' || lpad(nextval('goal_seq')::text, 3, '0')")
-            .fetch_one(&state.pool)
-            .await?;
+    let number: i64 = sqlx::query_scalar("SELECT nextval('goal_seq')")
+        .fetch_one(&state.pool)
+        .await?;
     let goal = Goal {
-        goal_id,
+        goal_id: format!("goal-{number:03}"),
         label,
         category: body.category,
         target_value,

@@ -134,6 +134,20 @@ async fn acc_goal_02_creer(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn f3_r03_identifiant_au_dela_de_999(pool: PgPool) {
+    let app = seeded_app(&pool).await;
+    sqlx::query("SELECT setval('goal_seq', 999)")
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let (status, created) = create(&app, walk()).await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(created["goalId"], "goal-1000");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn acc_goal_02_unite_hors_liste_refusee(pool: PgPool) {
     let app = seeded_app(&pool).await;
 
