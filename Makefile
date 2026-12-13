@@ -8,10 +8,10 @@ export
 
 DB_NAME ?= pulse
 
-.PHONY: help setup db migrate seed api test fmt lint deny web secrets check
+.PHONY: help setup db migrate seed api test e2e fmt lint deny web secrets check
 
 help: ## Affiche cette aide
-	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
+	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
 
 setup: ## Prépare le poste : .env, hook Git, base locale
 	@test -f .env || { cp .env.example .env; echo ".env créé depuis .env.example"; }
@@ -36,6 +36,11 @@ api: ## Lance pulse-api sur :8080 (API + site compilé)
 
 test: ## Tests unitaires, de contrat et d'intégration (PostgreSQL local requis)
 	cargo test --workspace
+
+e2e: migrate ## Compile, lance la stack sur :18080 et :18081, puis Playwright (remet la base locale à zéro)
+	cd apps/web && pnpm install --frozen-lockfile && pnpm run build
+	cargo build -p pulse-api -p auth-simulator
+	cd apps/web && pnpm exec playwright test --config ../../e2e/playwright.config.ts
 
 fmt: ## Formate le code Rust
 	cargo fmt --all
