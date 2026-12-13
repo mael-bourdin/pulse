@@ -37,6 +37,12 @@ export async function login(page: Page, email: string) {
   await expect(page.getByRole('button', { name: 'Se déconnecter' })).toBeVisible()
 }
 
+export async function openFromMenu(page: Page, name: string) {
+  const menu = page.getByRole('button', { name: 'Menu' })
+  if (await menu.isVisible()) await menu.click()
+  await page.getByRole('link', { name }).click()
+}
+
 export async function setAuthAvailable(available: boolean) {
   const response = await fetch(`${SIM_URL}/__control/availability`, {
     method: 'POST',
