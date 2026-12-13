@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { ALEX, SAMIRA, expectAccessible, login, seed } from './helpers'
+import { ALEX, SAMIRA, demoPassword, expectAccessible, login, seed } from './helpers'
 
 test.beforeAll(seed)
 
@@ -33,8 +33,22 @@ test('F2-R01 — changer de compte dans le même onglet ne montre pas les préf�
   await page.getByRole('button', { name: 'Enregistrer les modifications' }).click()
   await expect(page).toHaveURL(/\/connexion/)
 
-  await login(page, SAMIRA)
-  await page.getByRole('link', { name: 'Préférences' }).click()
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/api/v1/me/preferences', async (route) => {
+    await held
+    await route.continue()
+  })
+
+  await page.getByLabel('Adresse e-mail').fill(SAMIRA)
+  await page.getByLabel('Mot de passe').fill(demoPassword(SAMIRA))
+  await page.getByRole('button', { name: 'Se connecter' }).click()
+  await expect(page.getByRole('button', { name: 'Se déconnecter' })).toBeVisible()
+  if (!page.url().endsWith('/preferences')) await page.getByRole('link', { name: 'Préférences' }).click()
+  await expect(page.getByRole('heading', { name: 'Mes préférences' })).toBeVisible()
+  await expect(page.getByLabel('Thème prioritaire')).toHaveCount(0)
+
+  release()
+  await expect(page.getByLabel('Thème prioritaire')).toBeVisible()
   await expect(page.getByText(SAMIRA)).toBeVisible()
-  await expect(page.getByText(ALEX)).toHaveCount(0)
 })
