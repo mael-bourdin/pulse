@@ -2,7 +2,7 @@ mod common;
 
 use axum::Router;
 use axum::http::StatusCode;
-use common::{ALEX, LEA, SARAH, pulse, send};
+use common::{ALEX, LEA, SAMIRA, pulse, send};
 use pulse_api::seed;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -56,9 +56,9 @@ async fn acc_pref_01_consulter_ses_preferences(pool: PgPool) {
 
     let (status, alex) = read(&app, ALEX).await;
     assert_eq!(status, StatusCode::OK);
-    let (_, sarah) = read(&app, SARAH).await;
-    assert_eq!(sarah["themePrioritaire"], "STRESS");
-    assert_ne!(alex, sarah);
+    let (_, samira) = read(&app, SAMIRA).await;
+    assert_eq!(samira["themePrioritaire"], "STRESS");
+    assert_ne!(alex, samira);
 }
 
 #[sqlx::test(migrations = "../../migrations")]
@@ -144,16 +144,16 @@ async fn assert_refused(app: &Router, body: Value, field: &str) {
 #[sqlx::test(migrations = "../../migrations")]
 async fn acc_pref_06_pas_d_autre_utilisateur(pool: PgPool) {
     let app = seeded_app(&pool).await;
-    let (_, sarah_before) = read(&app, SARAH).await;
+    let (_, samira_before) = read(&app, SAMIRA).await;
 
-    for (field, value) in [("userId", SARAH), ("preferenceId", "pref-002")] {
+    for (field, value) in [("userId", SAMIRA), ("preferenceId", "pref-002")] {
         let mut body = changed();
         body[field] = json!(value);
         assert_refused(&app, body, field).await;
     }
     save(&app, ALEX, changed()).await;
 
-    assert_eq!(read(&app, SARAH).await, (StatusCode::OK, sarah_before));
+    assert_eq!(read(&app, SAMIRA).await, (StatusCode::OK, samira_before));
 }
 
 #[sqlx::test(migrations = "../../migrations")]

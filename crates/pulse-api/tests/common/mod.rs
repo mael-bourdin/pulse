@@ -11,7 +11,7 @@ use sqlx::PgPool;
 use tower::ServiceExt;
 
 pub const ALEX: &str = "usr-10027";
-pub const SARAH: &str = "usr-10028";
+pub const SAMIRA: &str = "usr-10028";
 pub const LEA: &str = "adm-10001";
 
 async fn me(headers: HeaderMap) -> Response {
