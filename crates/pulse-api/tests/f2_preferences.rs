@@ -4,7 +4,7 @@ use pulse_domain::preferences::{Preferences, PreferredMoment, ReminderFrequency}
 use sqlx::PgPool;
 
 const ALEX: &str = "usr-10027";
-const SARAH: &str = "usr-10028";
+const SAMIRA: &str = "usr-10028";
 
 fn alex_data() -> Preferences {
     Preferences {
@@ -64,11 +64,14 @@ async fn acc_pref_04_persistance(pool: PgPool) {
 #[sqlx::test(migrations = "../../migrations")]
 async fn f2_r01_seules_ses_preferences_changent(pool: PgPool) {
     seed::reset(&pool).await.unwrap();
-    let sarah_before = preferences::find(&pool, SARAH).await.unwrap();
+    let samira_before = preferences::find(&pool, SAMIRA).await.unwrap();
 
     preferences::upsert(&pool, ALEX, &changed()).await.unwrap();
 
-    assert_eq!(preferences::find(&pool, SARAH).await.unwrap(), sarah_before);
+    assert_eq!(
+        preferences::find(&pool, SAMIRA).await.unwrap(),
+        samira_before
+    );
 }
 
 #[sqlx::test(migrations = "../../migrations")]
