@@ -45,7 +45,7 @@ Le détail, critère par critère, est dans [spec/traceability.md](../spec/trace
 | F3 objectifs (ACC-GOAL) | | |
 | F4 défis (ACC-CHAL) | | |
 | F5 progression (ACC-PROG) | | |
-| F6 administration (ACC-ADMIN) | | |
+| F6 administration (ACC-ADM) | | |
 | Sécurité et qualité (ACC-SEC, ACC-QUAL) | | |
 
 ### Conditions bloquantes (HAC-ACC-001 §12)
