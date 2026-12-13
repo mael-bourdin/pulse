@@ -77,10 +77,13 @@ pub async fn upsert(
     let saved = match updated {
         Some(row) => row,
         None => {
+            let number: i64 = sqlx::query_scalar("SELECT nextval('preference_seq')")
+                .fetch_one(&mut *tx)
+                .await?;
             sqlx::query_scalar(&format!(
                 "INSERT INTO preferences (preference_id, user_id, theme_prioritaire, \
                    notifications, frequence_rappel, moment_prefere, participation_defis) \
-                 SELECT 'pref-' || lpad(nextval('preference_seq')::text, 3, '0'), $1, \
+                 SELECT $3, $1, \
                    \"themePrioritaire\", notifications, \"frequenceRappel\", \"momentPrefere\", \
                    \"participationDefis\" \
                  FROM jsonb_to_record($2) AS x(\"themePrioritaire\" category, \
@@ -90,6 +93,7 @@ pub async fn upsert(
             ))
             .bind(user_id)
             .bind(&body)
+            .bind(format!("pref-{number:03}"))
             .fetch_one(&mut *tx)
             .await?
         }
