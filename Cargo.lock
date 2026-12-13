@@ -1220,6 +1220,7 @@ dependencies = [
  "chrono",
  "chrono-tz",
  "http-body-util",
+ "pulse-domain",
  "reqwest",
  "serde",
  "serde_json",

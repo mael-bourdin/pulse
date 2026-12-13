@@ -54,11 +54,11 @@ Mettre le statut à jour dans la PR qui fait passer le test.
 | Critère | Exigences | Niveau | Fichier | Statut |
 |---|---|---|---|---|
 | ACC-PREF-01 | F2-R01 | I | `api/f2_preferences` | à faire |
-| ACC-PREF-02 | F2-R02 | I | `api/f2_preferences` | à faire |
-| ACC-PREF-03 | F2-R03 | I | `api/f2_preferences` | à faire |
-| ACC-PREF-04 | F2-R06 | I | `api/f2_preferences` | à faire |
-| ACC-PREF-05 | F2-R04 | U + I | `dom/preferences`, `api/f2_preferences` | à faire |
-| ACC-PREF-06 | F2-R01, F2-R05 | I | `api/f2_preferences` | à faire |
+| ACC-PREF-02 | F2-R02 | I | `api/f2_preferences` | en cours (lecture en base faite) |
+| ACC-PREF-03 | F2-R03 | I | `api/f2_preferences` | en cours (5 champs du domaine faits) |
+| ACC-PREF-04 | F2-R06 | I | `api/f2_preferences` | en cours (enregistrement en base fait) |
+| ACC-PREF-05 | F2-R04 | U + I | `dom/preferences`, `api/f2_preferences` | en cours (domaine fait) |
+| ACC-PREF-06 | F2-R01, F2-R05 | I | `api/f2_preferences` | en cours (clé inconnue refusée par le domaine) |
 
 ## F3 — Objectifs (ACC-GOAL)
 
@@ -152,7 +152,7 @@ Ces exigences ne viennent d'aucun critère ACC ni scénario REC. Leur test porte
 |---|---|---|---|---|
 | F1-R27 déconnexion | `f1_r27_deconnexion` : `DELETE /session` → 204 et `Set-Cookie` de `pulse_session` avec `Max-Age=0` | I | `api/f1_session` | à faire |
 | F1-R29 origine et `Content-Type` | `f1_r29_origine_et_content_type` : sans session, `POST /me/goals` sans `Origin` ou avec une origine inconnue → 403 `ORIGIN_REJECTED`, pas 401 (l'origine passe avant la session, voir l'ordre des contrôles dans [api/endpoints.md](api/endpoints.md)) ; connecté, avec `Content-Type: text/plain` → 415 ; `POST /me/goals/goal-001/suspend` sans `Content-Type` → 200 | I | `api/security` | à faire |
-| F2-R07 aucune préférence | `f2_r07_sans_preferences` : base sans pref-001 ; `GET` → 404, `PUT` → 200, puis `GET` → 200 avec les valeurs envoyées | I | `api/f2_preferences` | à faire |
+| F2-R07 aucune préférence | `f2_r07_sans_preferences` : base sans pref-001 ; `GET` → 404, `PUT` → 200, puis `GET` → 200 avec les valeurs envoyées | I | `api/f2_preferences` | en cours (upsert en base et pref-006 faits) |
 | F2-R08 `participationDefis` sans effet | `f2_r08_participation_defis_sans_effet` : Alex passe `participationDefis` à `false` ; chl-005 garde `canJoin: true` et peut être rejoint | I | `api/f2_preferences` | à faire |
 | F3-R09 pourcentage | `f3_r09_pourcentage_plafonne` : goal-001 (6250 / 8000) → 78 ; goal-002 (7,1 / 7,5) → 95 ; goal-006 (165 / 150) → 100, dépassement accepté | U | `dom/goal` | fait |
 | F4-R02 participation exposée | `f4_r02_ma_participation` (Alex) : chl-001 → participation ACTIVE (part-001), `canJoin: false` ; chl-002 → LEFT (part-006), `canJoin: true` ; chl-004 → COMPLETED (part-007), `canJoin: false` ; chl-005 → `null`, `canJoin: true` ; chl-003 → `null`, `canJoin: false` | I | `dom/challenge` (`f4_r02_*`), `api/f4_challenges` | en cours (domaine fait) |
