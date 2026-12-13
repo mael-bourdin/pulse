@@ -4,4 +4,5 @@
 
 pub mod challenge;
 pub mod goal;
+pub mod preferences;
 pub mod progress;

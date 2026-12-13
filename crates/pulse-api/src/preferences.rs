@@ -1,0 +1,75 @@
+use pulse_domain::preferences::Preferences;
+use serde_json::Value;
+use sqlx::PgPool;
+
+use crate::error::AppError;
+
+const AS_JSON: &str = "jsonb_build_object(\
+    'themePrioritaire', theme_prioritaire, \
+    'notifications', notifications, \
+    'frequenceRappel', frequence_rappel, \
+    'momentPrefere', moment_prefere, \
+    'participationDefis', participation_defis)";
+
+pub async fn find(pool: &PgPool, user_id: &str) -> Result<Option<Preferences>, AppError> {
+    let row: Option<Value> = sqlx::query_scalar(&format!(
+        "SELECT {AS_JSON} FROM preferences WHERE user_id = $1"
+    ))
+    .bind(user_id)
+    .fetch_optional(pool)
+    .await?;
+    row.map(from_row).transpose()
+}
+
+pub async fn upsert(
+    pool: &PgPool,
+    user_id: &str,
+    preferences: &Preferences,
+) -> Result<Preferences, AppError> {
+    let body = serde_json::to_value(preferences)
+        .map_err(|error| AppError::Internal(format!("préférences : {error}")))?;
+    let mut tx = pool.begin().await?;
+    let updated: Option<Value> = sqlx::query_scalar(&format!(
+        "UPDATE preferences SET (theme_prioritaire, notifications, frequence_rappel, \
+           moment_prefere, participation_defis) = (\
+             SELECT \"themePrioritaire\", x.notifications, \"frequenceRappel\", \"momentPrefere\", \
+               \"participationDefis\" \
+             FROM jsonb_to_record($2) AS x(\"themePrioritaire\" category, notifications boolean, \
+               \"frequenceRappel\" reminder_frequency, \"momentPrefere\" preferred_moment, \
+               \"participationDefis\" boolean)), \
+           updated_at = now() \
+         WHERE user_id = $1 \
+         RETURNING {AS_JSON}"
+    ))
+    .bind(user_id)
+    .bind(&body)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let saved = match updated {
+        Some(row) => row,
+        None => {
+            sqlx::query_scalar(&format!(
+                "INSERT INTO preferences (preference_id, user_id, theme_prioritaire, \
+                   notifications, frequence_rappel, moment_prefere, participation_defis) \
+                 SELECT 'pref-' || lpad(nextval('preference_seq')::text, 3, '0'), $1, \
+                   \"themePrioritaire\", notifications, \"frequenceRappel\", \"momentPrefere\", \
+                   \"participationDefis\" \
+                 FROM jsonb_to_record($2) AS x(\"themePrioritaire\" category, \
+                   notifications boolean, \"frequenceRappel\" reminder_frequency, \
+                   \"momentPrefere\" preferred_moment, \"participationDefis\" boolean) \
+                 RETURNING {AS_JSON}"
+            ))
+            .bind(user_id)
+            .bind(&body)
+            .fetch_one(&mut *tx)
+            .await?
+        }
+    };
+    tx.commit().await?;
+    from_row(saved)
+}
+
+fn from_row(row: Value) -> Result<Preferences, AppError> {
+    serde_json::from_value(row)
+        .map_err(|error| AppError::Internal(format!("préférences en base : {error}")))
+}

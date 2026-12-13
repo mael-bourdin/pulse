@@ -2,6 +2,7 @@
 
 pub mod config;
 pub mod error;
+pub mod preferences;
 pub mod seed;
 pub mod today;
 
