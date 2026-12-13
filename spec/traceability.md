@@ -64,15 +64,15 @@ Mettre le statut à jour dans la PR qui fait passer le test.
 
 | Critère | Exigences | Niveau | Fichier | Statut |
 |---|---|---|---|---|
-| ACC-GOAL-01 | F3-R01 | I | `api/f3_goals` | à faire |
-| ACC-GOAL-02 | F3-R02 | I | `api/f3_goals` | à faire |
-| ACC-GOAL-03 | F3-R03 | I | `api/f3_goals` | à faire |
-| ACC-GOAL-04 | F3-R04 | U + I | `dom/goal`, `api/f3_goals` | U fait, I à faire |
-| ACC-GOAL-05 | F3-R05 | U + I | `dom/goal`, `api/f3_goals` (goal-001 → 200 ; goal-004 SUSPENDED et goal-006 CLOSED → 409) | U fait, I à faire |
-| ACC-GOAL-06 | F3-R07 | U + I | `dom/goal`, `api/f3_goals` (goal-001 → SUSPENDED ; goal-004 réactivé → ACTIVE ; goal-006 → 409) | U fait, I à faire |
-| ACC-GOAL-07 | F3-R07 | U + I | `dom/goal`, `api/f3_goals` (goal-004 → CLOSED ; goal-006 → 409) | U fait, I à faire |
-| ACC-GOAL-08 | F3-R06 | U + I | `dom/goal`, `api/f3_goals` (goal-004 et goal-006 → 409 ; valeur négative → 400) | U fait, I à faire |
-| ACC-GOAL-09 | F3-R08 | I | `api/f3_goals` | à faire |
+| ACC-GOAL-01 | F3-R01 | I | `api/f3_goals` | fait |
+| ACC-GOAL-02 | F3-R02 | I | `api/f3_goals` | fait |
+| ACC-GOAL-03 | F3-R03 | I | `api/f3_goals` | fait |
+| ACC-GOAL-04 | F3-R04 | U + I | `dom/goal`, `api/f3_goals` | fait |
+| ACC-GOAL-05 | F3-R05 | U + I | `dom/goal`, `api/f3_goals` (goal-001 → 200 ; goal-004 SUSPENDED et goal-006 CLOSED → 409) | fait |
+| ACC-GOAL-06 | F3-R07 | U + I | `dom/goal`, `api/f3_goals` (goal-001 → SUSPENDED ; goal-004 réactivé → ACTIVE ; goal-006 → 409) | fait |
+| ACC-GOAL-07 | F3-R07 | U + I | `dom/goal`, `api/f3_goals` (goal-004 → CLOSED ; goal-006 → 409) | fait |
+| ACC-GOAL-08 | F3-R06 | U + I | `dom/goal`, `api/f3_goals` (goal-004 et goal-006 → 409 ; valeur négative → 400) | fait |
+| ACC-GOAL-09 | F3-R08 | I | `api/f3_goals` | fait |
 
 goal-004 appartient à Samira, goal-006 à Chloé : ces cas se testent avec leur compte.
 
