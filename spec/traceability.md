@@ -135,8 +135,8 @@ goal-004 appartient à Samira, goal-006 à Chloé : ces cas se testent avec leur
 | REC-03 Thomas Roy désactivé | F1-R06, F1-R22 | `e2e/rec-03` | à faire |
 | REC-04 service indisponible | F1-R07, F1-R26 | `e2e/rec-04` (bascule via `/__control/availability`) | à faire |
 | REC-05 vérification de session | F1-R25, F1-R31, F1-R42 | `e2e/rec-05` : connexion d'Alex, puis rechargement de `/` → `GET /api/v1/session` 200 avec son identité, et `document.cookie` sans `pulse_session`. En recette (R), capture de la ligne de journal de `auth_client` qui montre l'appel `GET /api/v1/auth/me` et son statut 200, sans jeton ni en-tête `Authorization` | à faire |
-| REC-06 préférences pref-001 | F2-R02, F2-R06 | `e2e/rec-06` | à faire |
-| REC-07 cycle d'un objectif | F3-R02, F3-R06, F3-R07 | `e2e/rec-07` | à faire |
+| REC-06 préférences pref-001 | F2-R02, F2-R06 | `e2e/rec-06` | E2E écrit, à passer sur `develop` une fois F2 et F3 fusionnées |
+| REC-07 cycle d'un objectif | F3-R02, F3-R06, F3-R07 | `e2e/rec-07` | E2E écrit, à passer sur `develop` une fois F2 et F3 fusionnées |
 | REC-08 rejoindre chl-005 | F4-R04 | `e2e/rec-08` | à faire |
 | REC-09 refus sur chl-004 | F4-R05 | `e2e/rec-09` | à faire |
 | REC-10 synthèse d'Alex | F5-R02 à R05 | `e2e/rec-10` | à faire |
