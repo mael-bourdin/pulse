@@ -96,21 +96,28 @@ pub async fn join(
     let mine = my_statuses(&mut tx, user_id, challenge_id).await?;
     check_join(status, &mine)?;
 
+    // `lpad` tronquerait au-delà de 999 : le numéro est formaté ici, sur au moins 3 chiffres.
+    let number: i64 = sqlx::query_scalar("SELECT nextval('participation_seq')")
+        .fetch_one(&mut *tx)
+        .await?;
     sqlx::query(
         "INSERT INTO participations (participation_id, challenge_id, user_id, joined_at, \
            progress_value, status) \
-         VALUES ('part-' || lpad(nextval('participation_seq')::text, 3, '0'), $1, $2, $3, 0, 'ACTIVE')",
+         VALUES ($1, $2, $3, $4, 0, 'ACTIVE')",
     )
+    .bind(format!("part-{number:03}"))
     .bind(challenge_id)
     .bind(user_id)
     .bind(today)
     .execute(&mut *tx)
     .await
     // Deux requêtes simultanées : l'index unique n'en laisse passer qu'une (F4-R06).
-    .map_err(|error| match error.as_database_error().and_then(|e| e.constraint()) {
-        Some("one_active_participation") => AppError::AlreadyJoined,
-        _ => error.into(),
-    })?;
+    .map_err(
+        |error| match error.as_database_error().and_then(|e| e.constraint()) {
+            Some("one_active_participation") => AppError::AlreadyJoined,
+            _ => error.into(),
+        },
+    )?;
 
     let joined = view(&mut tx, user_id, challenge_id).await?;
     tx.commit().await?;
