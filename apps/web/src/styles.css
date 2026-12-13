@@ -138,14 +138,16 @@ a { color: var(--c-accent); }
 
 .field { display: grid; gap: 0.35rem; margin-bottom: var(--space); }
 .field label { font-weight: 600; }
-.field input {
+.field input,
+.field select {
   min-height: var(--target);
   padding: 0 0.75rem;
   border: 1px solid var(--c-muted);
   border-radius: var(--radius);
   font: inherit;
 }
-.field input[aria-invalid='true'] { border: 2px solid var(--c-error); }
+.field input[aria-invalid='true'],
+.field select[aria-invalid='true'] { border: 2px solid var(--c-error); }
 .field__error { margin: 0; color: var(--c-error); font-weight: 600; }
 
 .alert {
@@ -197,4 +199,50 @@ a { color: var(--c-accent); }
 .user-menu__name { font-weight: 600; }
 @media (max-width: 820px) {
   .user-menu { margin-left: 0; width: 100%; justify-content: space-between; padding-bottom: var(--space); }
+}
+
+/* --- F2 : préférences --- */
+.preferences {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: calc(var(--space) * 2);
+  align-items: start;
+}
+.profile { background: var(--c-info-bg); overflow-wrap: anywhere; }
+.profile h2 { margin-top: 0; font-size: 1.1rem; color: var(--c-accent); }
+.profile__name { margin: 0; font-size: 1.25rem; font-weight: 700; }
+.profile__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.field select { width: 100%; background: var(--c-surface); color: var(--c-ink); }
+.switches { display: flex; flex-wrap: wrap; gap: 0 calc(var(--space) * 2); margin-bottom: var(--space); }
+.switch { display: inline-flex; align-items: center; gap: 0.75rem; min-height: var(--target); font-weight: 600; cursor: pointer; }
+.switch input {
+  appearance: none;
+  position: relative;
+  width: 3rem;
+  height: 1.75rem;
+  margin: 0;
+  border: 2px solid var(--c-muted);
+  border-radius: 999px;
+  background: var(--c-surface);
+  cursor: pointer;
+}
+.switch input::before {
+  content: '';
+  position: absolute;
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: var(--c-muted);
+}
+.switch input:checked { border-color: var(--c-accent); background: var(--c-accent); }
+.switch input:checked::before { left: auto; right: 0.2rem; background: var(--c-surface); }
+@media (forced-colors: active) {
+  .switch input::before { background: ButtonText; }
+  .switch input:checked::before { background: Highlight; }
+}
+.form-status { min-height: 1.5rem; margin-bottom: 0; font-weight: 600; color: var(--c-accent); }
+@media (max-width: 820px) {
+  .preferences { grid-template-columns: minmax(0, 1fr); }
 }

@@ -58,7 +58,12 @@ export function useSession() {
   return useQuery({ queryKey: SESSION_KEY, queryFn: fetchSession, staleTime: Infinity })
 }
 
+function forgetUserData(queryClient: QueryClient) {
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] })
+}
+
 export function setSession(queryClient: QueryClient, state: SessionState) {
+  if (state.status === 'ok') forgetUserData(queryClient)
   queryClient.setQueryData<SessionState>(SESSION_KEY, state)
 }
 
@@ -73,6 +78,6 @@ export async function logout(queryClient: QueryClient) {
     await api<void>('/session', 'DELETE')
   } finally {
     setSession(queryClient, { status: 'anonymous' })
-    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] })
+    forgetUserData(queryClient)
   }
 }

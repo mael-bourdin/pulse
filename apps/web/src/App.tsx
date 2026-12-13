@@ -5,6 +5,7 @@ import { AccessDenied } from './pages/AccessDenied'
 import { LoginPage } from './pages/LoginPage'
 import { NotFound } from './pages/NotFound'
 import { Placeholder } from './pages/Placeholder'
+import { PreferencesPage } from './pages/PreferencesPage'
 import { RequireSession, SessionEvents } from './session/SessionGuard'
 
 // Aucune mise en cache longue : la session et les données viennent toujours de l'API (ADR-10).
@@ -35,7 +36,7 @@ export function App() {
               <Route path="defis" element={<Placeholder title="Défis" ticket="F4" />} />
               <Route path="defis/:challengeId" element={<Placeholder title="Défi" ticket="F4" />} />
               <Route path="progression" element={<Placeholder title="Ma progression" ticket="F5" />} />
-              <Route path="preferences" element={<Placeholder title="Mes préférences" ticket="F2" />} />
+              <Route path="preferences" element={<PreferencesPage />} />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Route>
