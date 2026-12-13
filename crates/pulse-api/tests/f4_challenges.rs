@@ -92,6 +92,27 @@ async fn f4_r07_rejoindre_apres_left(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn f4_r04_identifiant_au_dela_de_999(pool: PgPool) {
+    seeded(&pool).await;
+    // La séquence passe 999 : l'identifiant garde tous ses chiffres au lieu d'être tronqué.
+    sqlx::query("SELECT setval('participation_seq', 999)")
+        .execute(&pool)
+        .await
+        .unwrap();
+    challenges::join(&pool, ALEX, "chl-005", today())
+        .await
+        .unwrap();
+    let id: String = sqlx::query_scalar(
+        "SELECT participation_id FROM participations WHERE user_id = $1 AND challenge_id = 'chl-005'",
+    )
+    .bind(ALEX)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(id, "part-1000");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn acc_chal_05_deux_inscriptions_simultanees(pool: PgPool) {
     seeded(&pool).await;
     let (a, b) = tokio::join!(
