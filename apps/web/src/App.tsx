@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { BareLayout, Layout } from './layout/Layout'
 import { AccessDenied } from './pages/AccessDenied'
+import { GoalsPage } from './pages/GoalsPage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFound } from './pages/NotFound'
 import { Placeholder } from './pages/Placeholder'
@@ -32,7 +33,7 @@ export function App() {
           <Route element={<RequireSession role="USER" />}>
             <Route element={<Layout />}>
               <Route index element={<Placeholder title="Mon espace" ticket="F5" />} />
-              <Route path="objectifs" element={<Placeholder title="Mes objectifs" ticket="F3" />} />
+              <Route path="objectifs" element={<GoalsPage />} />
               <Route path="defis" element={<Placeholder title="Défis" ticket="F4" />} />
               <Route path="defis/:challengeId" element={<Placeholder title="Défi" ticket="F4" />} />
               <Route path="progression" element={<Placeholder title="Ma progression" ticket="F5" />} />
