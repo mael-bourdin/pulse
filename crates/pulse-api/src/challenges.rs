@@ -4,6 +4,8 @@
 //! requête sur `participations` filtre sur `user_id`, qui vient de la session : rien d'un autre
 //! participant n'est lu (F4-R09). Les routes `/api/v1/me/challenges` s'appuient dessus.
 
+use axum::extract::{Path, State};
+use axum::{Json, Router, routing};
 use chrono::NaiveDate;
 use pulse_domain::challenge::{
     ChallengeError, ChallengeStatus, ParticipationStatus, can_join, check_join, check_leave,
@@ -13,7 +15,9 @@ use rust_decimal::Decimal;
 use serde::Serialize;
 use sqlx::{FromRow, PgConnection, PgPool};
 
+use crate::AppState;
 use crate::error::AppError;
+use crate::session::CurrentUser;
 
 /// Réponse `Participation` de spec/api/endpoints.md : aucun identifiant.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -66,6 +70,59 @@ impl From<ChallengeError> for AppError {
             ChallengeError::NotJoined => Self::NotJoined,
         }
     }
+}
+
+/// Routes `/me/challenges` (F4). Le contrôle de rôle est posé par le groupe `/me` ; l'utilisateur
+/// vient de la session, jamais du corps ni de l'URL (F4-R09).
+pub fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/challenges", routing::get(list_challenges))
+        .route("/challenges/{challenge_id}", routing::get(read_challenge))
+        .route(
+            "/challenges/{challenge_id}/join",
+            routing::post(join_challenge),
+        )
+        .route(
+            "/challenges/{challenge_id}/leave",
+            routing::post(leave_challenge),
+        )
+}
+
+async fn list_challenges(
+    State(state): State<AppState>,
+    CurrentUser(user): CurrentUser,
+) -> Result<Json<Vec<ChallengeView>>, AppError> {
+    list(&state.pool, &user.user_id).await.map(Json)
+}
+
+async fn read_challenge(
+    State(state): State<AppState>,
+    CurrentUser(user): CurrentUser,
+    Path(challenge_id): Path<String>,
+) -> Result<Json<ChallengeView>, AppError> {
+    get(&state.pool, &user.user_id, &challenge_id)
+        .await
+        .map(Json)
+}
+
+async fn join_challenge(
+    State(state): State<AppState>,
+    CurrentUser(user): CurrentUser,
+    Path(challenge_id): Path<String>,
+) -> Result<Json<ChallengeView>, AppError> {
+    join(&state.pool, &user.user_id, &challenge_id, (state.today)())
+        .await
+        .map(Json)
+}
+
+async fn leave_challenge(
+    State(state): State<AppState>,
+    CurrentUser(user): CurrentUser,
+    Path(challenge_id): Path<String>,
+) -> Result<Json<ChallengeView>, AppError> {
+    leave(&state.pool, &user.user_id, &challenge_id)
+        .await
+        .map(Json)
 }
 
 /// Tous les défis, dans l'ordre de création (F4-R01, R02).

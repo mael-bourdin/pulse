@@ -160,6 +160,7 @@ fn api(state: &AppState) -> Router<AppState> {
 
 fn me(state: &AppState) -> Router<AppState> {
     Router::new()
+        .merge(challenges::routes())
         .merge(preferences::routes())
         .route_layer(from_fn_with_state(
             (state.clone(), Role::User),
