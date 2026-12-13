@@ -6,6 +6,7 @@ pub mod config;
 pub mod error;
 pub mod goals;
 pub mod preferences;
+pub mod progress;
 pub mod seed;
 pub mod session;
 pub mod today;
@@ -163,6 +164,7 @@ fn me(state: &AppState) -> Router<AppState> {
     Router::new()
         .merge(challenges::routes())
         .merge(preferences::routes())
+        .merge(progress::routes())
         .merge(goals::routes())
         .route_layer(from_fn_with_state(
             (state.clone(), Role::User),
