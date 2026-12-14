@@ -52,11 +52,6 @@ export function AdminChallenges() {
         </button>
       </div>
 
-      <p className="privacy admin-privacy">
-        L'administration fonctionnelle ne donne aucun accès aux objectifs, préférences ou progressions
-        individuelles.
-      </p>
-
       {notice && (
         <Alert ref={noticeRef} tone="info">
           <p>{notice}</p>
@@ -113,7 +108,11 @@ export function AdminChallenges() {
                   <tr key={challenge.challengeId}>
                     <td>{challenge.title}</td>
                     <td>{CATEGORY_LABELS[challenge.category]}</td>
-                    <td>{STATUS_LABELS[challenge.status]}</td>
+                    <td>
+                      <span className={`status status--${challenge.status.toLowerCase()}`}>
+                        {STATUS_LABELS[challenge.status]}
+                      </span>
+                    </td>
                     <td>
                       {shortDate(challenge.startDate)} → {shortDate(challenge.endDate)}
                     </td>
@@ -135,6 +134,12 @@ export function AdminChallenges() {
           </table>
         </div>
       )}
+
+      {/* Bandeau permanent, sous le tableau comme UX p.10. */}
+      <p className="admin-privacy">
+        L'administration fonctionnelle ne donne aucun accès aux objectifs, préférences ou progressions
+        individuelles.
+      </p>
     </section>
   )
 }
