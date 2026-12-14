@@ -55,7 +55,8 @@ Une PR ouverte avec le `GITHUB_TOKEN` ne déclenche **aucun** workflow : la PR d
 - Installation : Mael, seul à pouvoir installer une app sur son compte, sur `mael-bourdin/pulse` uniquement.
 - Secret `RELEASE_APP_PRIVATE_KEY` : saisi par Maxime le 2026-11-27 dans Settings → Secrets and variables → Actions, puis le fichier `.pem` est supprimé du poste.
 - L'app doit être **publique** (Advanced → Make public) pour pouvoir être installée sur un autre compte que celui de son créateur.
-- Tant que l'app n'est pas installée, le workflow retombe sur `GITHUB_TOKEN` : la PR de release est créée, mais il faut la fermer puis la rouvrir à la main pour lancer la CI.
+- Si `RELEASE_APP_CLIENT_ID` est défini mais que l'app n'est pas installée, la création du jeton échoue et aucune PR de release n'est créée : installer l'app, puis relancer le workflow.
+- Si `RELEASE_APP_CLIENT_ID` est vide, le workflow utilise `GITHUB_TOKEN` : la PR de release est créée, mais il faut la fermer puis la rouvrir à la main pour lancer la CI.
 - `release-please-action` et `create-github-app-token` sont **épinglées par SHA** : c'est le seul workflow qui manipule une clé et un jeton en écriture.
 
 ## E2E vers `main`
