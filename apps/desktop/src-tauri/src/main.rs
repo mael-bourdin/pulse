@@ -19,11 +19,17 @@ fn pulse_url() -> Result<Url, String> {
     parse_url(&text)
 }
 
-/// Seules les adresses http et https sont chargées : pas de `file:` ni d'autre schéma.
+/// `https` partout ; `http` seulement en local (`make dev`), sinon le cookie de session
+/// passerait en clair, sans le cadenas qui avertit dans un navigateur.
 fn parse_url(text: &str) -> Result<Url, String> {
     let url = Url::parse(text).map_err(|e| format!("PULSE_URL invalide ({text}) : {e}"))?;
+    let local = matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"));
     match url.scheme() {
-        "http" | "https" => Ok(url),
+        "https" => Ok(url),
+        "http" if local => Ok(url),
+        "http" => Err(format!(
+            "PULSE_URL doit être en https hors du poste local ({text})"
+        )),
         other => Err(format!(
             "PULSE_URL doit commencer par http ou https, pas {other}"
         )),
@@ -59,13 +65,17 @@ mod tests {
     use super::{LOCAL, parse_url};
 
     #[test]
-    fn adresses_http_et_https_acceptees() {
+    fn https_partout_et_http_en_local() {
         assert_eq!(parse_url(LOCAL).unwrap().as_str(), "http://localhost:5173/");
+        assert!(parse_url("http://127.0.0.1:8080").is_ok());
+        assert!(parse_url("http://[::1]:8080").is_ok());
         assert!(parse_url("https://pulse.up.railway.app").is_ok());
     }
 
     #[test]
-    fn autres_schemas_et_textes_refuses() {
+    fn http_distant_et_autres_schemas_refuses() {
+        assert!(parse_url("http://pulse.up.railway.app").is_err());
+        assert!(parse_url("http://localhost.attaquant.example").is_err());
         assert!(parse_url("file:///etc/passwd").is_err());
         assert!(parse_url("javascript:alert(1)").is_err());
         assert!(parse_url("pulse").is_err());
