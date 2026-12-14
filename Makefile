@@ -38,7 +38,7 @@ test: ## Tests unitaires, de contrat et d'intégration (PostgreSQL local requis)
 	cargo test --workspace
 
 e2e: ## Compile, lance la stack sur :18080 et :18081, puis Playwright (base pulse_e2e, créée au besoin)
-	cd apps/web && pnpm install --frozen-lockfile && pnpm exec playwright install chromium && pnpm run build
+	cd apps/web && pnpm install --frozen-lockfile && pnpm exec playwright install chromium webkit && pnpm run build
 	cargo build -p pulse-api -p auth-simulator
 	cd apps/web && pnpm exec playwright test --config ../../e2e/playwright.config.ts
 
