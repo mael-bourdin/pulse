@@ -5,7 +5,7 @@ import { ApiError } from '../api/client'
 import { Alert } from '../components/Alert'
 import { PageTitle } from '../layout/PageTitle'
 import { type LoginReason, useRedirectIfLoggedIn } from '../session/SessionGuard'
-import { homeFor, login, setSession } from '../session/session'
+import { LOGIN_KEY, homeFor, login, setSession } from '../session/session'
 
 interface LoginError {
   tone: 'error' | 'warning' | 'info'
@@ -55,7 +55,12 @@ export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const alreadyHome = useRedirectIfLoggedIn()
-  const reason = (location.state as { reason?: LoginReason } | null)?.reason
+  // Raison lue une seule fois, puis retirée de l'historique : le bandeau ne revient pas
+  // après un rechargement de la page.
+  const [reason] = useState(() => (location.state as { reason?: LoginReason } | null)?.reason)
+  useEffect(() => {
+    if (location.state) void navigate('.', { replace: true, state: null })
+  }, [location.state, navigate])
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -63,6 +68,7 @@ export function LoginPage() {
   const alertRef = useRef<HTMLDivElement>(null)
 
   const mutation = useMutation({
+    mutationKey: LOGIN_KEY,
     mutationFn: () => login(email.trim(), password),
     onSuccess: (user) => {
       setSession(queryClient, { status: 'ok', user })
@@ -76,6 +82,12 @@ export function LoginPage() {
     if (mutation.isError) alertRef.current?.focus()
   }, [mutation.isError, mutation.submittedAt])
 
+  // Bandeau d'arrivée (session expirée, compte désactivé) : présent dès l'affichage, il ne
+  // serait pas annoncé par `role="status"` ; le focus le fait lire (T-107).
+  useEffect(() => {
+    if (reason) alertRef.current?.focus()
+  }, [reason])
+
   if (alreadyHome && !mutation.isPending) return <Navigate to={alreadyHome} replace />
 
   function submit(event: FormEvent) {
@@ -85,7 +97,9 @@ export function LoginPage() {
       password: password ? undefined : 'Le mot de passe est obligatoire.',
     }
     setFieldErrors(errors)
-    if (errors.email || errors.password) return
+    // Le focus sur le premier champ en erreur fait lire son libellé et son message (T-107).
+    if (errors.email) return document.getElementById('email')?.focus()
+    if (errors.password) return document.getElementById('password')?.focus()
     mutation.mutate()
   }
 
@@ -94,9 +108,10 @@ export function LoginPage() {
   return (
     <div className="login">
       <section className="login__intro" aria-labelledby="bienvenue">
-        <h2 id="bienvenue" className="login__welcome">
+        {/* Pas un titre : le seul h1 de la page, « Se connecter », vient après dans le DOM. */}
+        <p id="bienvenue" className="login__welcome">
           Bienvenue dans PULSE
-        </h2>
+        </p>
         <p>Votre espace personnel pour suivre vos objectifs, vos défis et votre progression.</p>
         <div className="privacy">
           <p className="privacy__title">Confidentialité</p>

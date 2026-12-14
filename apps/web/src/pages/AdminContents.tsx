@@ -27,8 +27,9 @@ export function AdminContents() {
     if (notice) noticeRef.current?.focus()
   }, [notice])
 
-  function open(content: Content | null) {
-    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  // Bouton cliqué passé explicitement : Safari ne donne pas le focus à un bouton cliqué.
+  function open(button: HTMLElement, content: Content | null) {
+    opener.current = button
     setNotice(undefined)
     setEditing({ content })
   }
@@ -38,7 +39,7 @@ export function AdminContents() {
       <PageTitle>Administration PULSE</PageTitle>
 
       <AdminTabs>
-        <button type="button" className="btn" onClick={() => open(null)}>
+        <button type="button" className="btn" onClick={(event) => open(event.currentTarget, null)}>
           + Créer un contenu
         </button>
       </AdminTabs>
@@ -76,7 +77,7 @@ export function AdminContents() {
         <div className="card empty">
           <h2>Aucun contenu</h2>
           <p>Créez le premier article, la première fiche ou le premier conseil.</p>
-          <button type="button" className="btn" onClick={() => open(null)}>
+          <button type="button" className="btn" onClick={(event) => open(event.currentTarget, null)}>
             Créer un contenu
           </button>
         </div>
@@ -115,7 +116,7 @@ export function AdminContents() {
                       type="button"
                       className="btn btn--secondary btn--small"
                       aria-label={`Modifier ${content.title}`}
-                      onClick={() => open(content)}
+                      onClick={(event) => open(event.currentTarget, content)}
                     >
                       Modifier
                     </button>

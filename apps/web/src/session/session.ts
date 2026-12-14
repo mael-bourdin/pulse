@@ -26,7 +26,13 @@ export type SessionState =
   | { status: 'expired' }
   | { status: 'disabled' }
 
+/** État d'une session terminée ou absente. */
+export type SessionEndState = Exclude<SessionState, { status: 'ok' }>
+
 export const SESSION_KEY = ['session'] as const
+
+/** Clé de la mutation de connexion : ses erreurs sont affichées par la page, pas par `SessionEvents`. */
+export const LOGIN_KEY = ['login'] as const
 
 /** Page d'accueil selon le rôle (F1-R40). */
 export function homeFor(role: Role): string {
@@ -34,7 +40,7 @@ export function homeFor(role: Role): string {
 }
 
 /** Traduit une erreur de l'API en fin de session, si c'en est une. */
-export function sessionEnd(error: unknown): SessionState | undefined {
+export function sessionEnd(error: unknown): SessionEndState | undefined {
   if (!(error instanceof ApiError)) return undefined
   if (error.code === 'UNAUTHENTICATED') return { status: 'anonymous' }
   if (error.code === 'SESSION_EXPIRED') return { status: 'expired' }
@@ -62,6 +68,13 @@ export function setSession(queryClient: QueryClient, state: SessionState) {
   queryClient.setQueryData<SessionState>(SESSION_KEY, state)
 }
 
+/** Fin de session : oublie l'utilisateur et toutes ses données en cache, pour que le compte
+ * suivant sur le même poste ne les voie jamais. */
+export function endSession(queryClient: QueryClient, state: SessionEndState) {
+  setSession(queryClient, state)
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] })
+}
+
 export async function login(email: string, password: string): Promise<SessionUser> {
   const { user } = await api<{ user: SessionUser }>('/session', 'POST', { email, password })
   return user
@@ -72,7 +85,6 @@ export async function logout(queryClient: QueryClient) {
   try {
     await api<void>('/session', 'DELETE')
   } finally {
-    setSession(queryClient, { status: 'anonymous' })
-    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] })
+    endSession(queryClient, { status: 'anonymous' })
   }
 }
