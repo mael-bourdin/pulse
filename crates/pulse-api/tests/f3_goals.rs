@@ -136,15 +136,19 @@ async fn acc_goal_02_creer(pool: PgPool) {
 #[sqlx::test(migrations = "../../migrations")]
 async fn f3_r03_identifiant_au_dela_de_999(pool: PgPool) {
     let app = seeded_app(&pool).await;
-    sqlx::query("SELECT setval('goal_seq', 999)")
+    sqlx::query("SELECT setval('goal_seq', 998)")
         .execute(&pool)
         .await
         .unwrap();
 
-    let (status, created) = create(&app, walk()).await;
+    for goal_id in ["goal-999", "goal-1000"] {
+        let (status, created) = create(&app, walk()).await;
+        assert_eq!(status, StatusCode::CREATED);
+        assert_eq!(created["goalId"], goal_id);
+    }
 
-    assert_eq!(status, StatusCode::CREATED);
-    assert_eq!(created["goalId"], "goal-1000");
+    let listed = goals(&app, ALEX).await;
+    assert_eq!(listed.last().unwrap()["goalId"], "goal-1000");
 }
 
 #[sqlx::test(migrations = "../../migrations")]

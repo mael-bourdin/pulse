@@ -262,7 +262,7 @@ const AS_JSON: &str = "jsonb_build_object(\
 
 pub async fn list(pool: &PgPool, user_id: &str) -> Result<Vec<GoalView>, AppError> {
     let rows: Vec<Value> = sqlx::query_scalar(&format!(
-        "SELECT {AS_JSON} FROM goals WHERE user_id = $1 ORDER BY goal_id"
+        "SELECT {AS_JSON} FROM goals WHERE user_id = $1 ORDER BY length(goal_id), goal_id"
     ))
     .bind(user_id)
     .fetch_all(pool)
