@@ -292,3 +292,22 @@ async fn f6_r06_put_defi_closed_409(pool: PgPool) {
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(error["code"], "NOT_FOUND");
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn f6_r02_ordre_de_creation_au_dela_de_999(pool: PgPool) {
+    seed::reset(&pool).await.unwrap();
+    sqlx::query("SELECT setval('challenge_seq', 999)")
+        .execute(&pool)
+        .await
+        .unwrap();
+    admin::create(&pool, &printemps("OPEN"), "adm-10001")
+        .await
+        .unwrap();
+    let ids: Vec<_> = admin::list(&pool)
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|c| c.challenge_id)
+        .collect();
+    assert_eq!(ids.last().unwrap(), "chl-1000");
+}
