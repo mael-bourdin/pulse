@@ -22,6 +22,8 @@ struct Reply {
     status: u16,
     body: String,
     delay: Duration,
+    /// En-tête `Location`, pour une redirection.
+    location: Option<&'static str>,
 }
 
 fn reply(status: u16, body: Value) -> Reply {
@@ -29,6 +31,7 @@ fn reply(status: u16, body: Value) -> Reply {
         status,
         body: body.to_string(),
         delay: Duration::ZERO,
+        location: None,
     }
 }
 
@@ -72,12 +75,18 @@ async fn fake_service(login: Reply, me: Reply) -> (String, Calls) {
                 _ => return StatusCode::NOT_FOUND.into_response(),
             };
             tokio::time::sleep(reply.delay).await;
-            (
+            let mut response = (
                 StatusCode::from_u16(reply.status).unwrap(),
                 [(header::CONTENT_TYPE, "application/json")],
                 reply.body,
             )
-                .into_response()
+                .into_response();
+            if let Some(location) = reply.location {
+                response
+                    .headers_mut()
+                    .insert(header::LOCATION, location.parse().unwrap());
+            }
+            response
         }
     });
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -206,6 +215,7 @@ async fn acc_sec_05_reponse_invalide_503() {
                 status: 200,
                 body: "pas du json".into(),
                 delay: Duration::ZERO,
+                location: None,
             },
         ),
         ("statut non prévu", reply(500, login_json())),
@@ -237,6 +247,16 @@ async fn acc_sec_05_reponse_invalide_503() {
         body[field] = value;
         cases.push((label, reply(200, body)));
     }
+    let mut too_large = login_json();
+    too_large["bourrage"] = json!("x".repeat(64 * 1024));
+    cases.push(("réponse trop grande", reply(200, too_large)));
+    cases.push((
+        "redirection",
+        Reply {
+            location: Some("/api/v1/auth/login"),
+            ..reply(302, login_json())
+        },
+    ));
     cases.push((
         "délai dépassé",
         Reply {
@@ -259,6 +279,18 @@ async fn acc_sec_05_reponse_invalide_503() {
     ] {
         assert_eq!(me_error(me).await.code(), "AUTH_UNAVAILABLE", "{label}");
     }
+
+    // Redirection jamais suivie : le jeton n'est envoyé qu'une fois, au service lui-même.
+    let redirect = Reply {
+        location: Some("/api/v1/auth/me"),
+        ..reply(307, identity_json())
+    };
+    let (client, calls) = client_for(reply(200, login_json()), redirect).await;
+    assert_eq!(
+        client.me("jeton-opaque").await.unwrap_err().code(),
+        "AUTH_UNAVAILABLE"
+    );
+    assert_eq!(calls.lock().unwrap().len(), 1, "redirection suivie");
 
     // Connexion refusée.
     let client = AuthClient::new(&closed_port_url().await, TIMEOUT).unwrap();
@@ -317,4 +349,18 @@ async fn acc_sec_07_auth_injoignable_sans_url() {
     for leak in ["127.0.0.1", port.as_str(), "http", "error", "/api/v1/auth"] {
         assert!(!body.contains(leak), "« {leak} » dans {body}");
     }
+}
+
+#[tokio::test]
+async fn acc_sec_07_debug_sans_jeton_ni_identifiant() {
+    let (client, _) = client_for(reply(200, login_json()), reply(200, identity_json())).await;
+    let login = client
+        .login("alex.martin@demo.healthaicoach.fr", "x")
+        .await
+        .unwrap();
+    let written = format!("{login:?} {:?}", login.identity);
+    for secret in ["jeton-opaque", "alex.martin", "usr-10027"] {
+        assert!(!written.contains(secret), "{secret} dans {written}");
+    }
+    assert!(written.contains("Alex Martin") && written.contains("User"));
 }
