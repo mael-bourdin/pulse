@@ -195,3 +195,24 @@ async fn f2_r07_sans_preferences(pool: PgPool) {
         Some("pref-006")
     );
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn f2_r07_identifiant_au_dela_de_999(pool: PgPool) {
+    let app = seeded_app(&pool).await;
+    sqlx::query("DELETE FROM preferences WHERE user_id = $1")
+        .bind(ALEX)
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query("SELECT setval('preference_seq', 999)")
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let (status, _) = save(&app, ALEX, changed()).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        preference_id(&pool, ALEX).await.as_deref(),
+        Some("pref-1000")
+    );
+}
