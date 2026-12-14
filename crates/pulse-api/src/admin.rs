@@ -46,21 +46,24 @@ pub async fn create(
     challenge: &ValidChallenge,
     created_by: &str,
 ) -> Result<Challenge, AppError> {
+    let number: i64 = sqlx::query_scalar("SELECT nextval('challenge_seq')")
+        .fetch_one(pool)
+        .await?;
     let sql = format!(
         "INSERT INTO challenges (challenge_id, title, category, description, start_date, \
            end_date, target_value, unit, status, created_by) \
-         VALUES ('chl-' || lpad(nextval('challenge_seq')::text, 3, '0'), $1, $2::category, $3, \
-           $4, $5, $6, $7, $8::challenge_status, $9) \
+         VALUES ($1, $2, $3::category, $4, $5, $6, $7, $8, $9::challenge_status, $10) \
          RETURNING {COLUMNS}"
     );
     Ok(sqlx::query_as(&sql)
+        .bind(challenge_id(number))
         .bind(&challenge.title)
         .bind(label(challenge.category))
         .bind(&challenge.description)
         .bind(challenge.start_date)
         .bind(challenge.end_date)
         .bind(challenge.target_value)
-        .bind(challenge.unit.label())
+        .bind(challenge.unit.as_str())
         .bind(label(challenge.status))
         .bind(created_by)
         .fetch_one(pool)
@@ -99,7 +102,7 @@ pub async fn update(
         .bind(challenge.start_date)
         .bind(challenge.end_date)
         .bind(challenge.target_value)
-        .bind(challenge.unit.label())
+        .bind(challenge.unit.as_str())
         .bind(label(challenge.status))
         .fetch_one(&mut *tx)
         .await?;
@@ -128,4 +131,21 @@ fn label<T: Serialize>(value: T) -> String {
 fn parse<T: DeserializeOwned>(text: String) -> Result<T, AppError> {
     serde_json::from_value(serde_json::Value::String(text))
         .map_err(|e| AppError::Internal(format!("valeur inattendue en base : {e}")))
+}
+
+/// `chl-007`, puis `chl-999`, `chl-1000` : au moins 3 chiffres, jamais tronqué.
+fn challenge_id(number: i64) -> String {
+    format!("chl-{number:03}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::challenge_id;
+
+    #[test]
+    fn f6_r03_identifiant_sans_troncature() {
+        assert_eq!(challenge_id(7), "chl-007");
+        assert_eq!(challenge_id(999), "chl-999");
+        assert_eq!(challenge_id(1000), "chl-1000");
+    }
 }
