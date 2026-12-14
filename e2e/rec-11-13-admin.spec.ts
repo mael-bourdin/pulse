@@ -39,7 +39,18 @@ test("REC-12 — un USER est refusé sur l'administration, à l'écran et en app
 test('REC-13 — Léa crée puis modifie un défi, visible ensuite côté utilisateur', async ({ page }) => {
   await login(page, LEA)
 
-  await page.getByRole('button', { name: '+ Créer un défi' }).click()
+  // Annuler rend le focus au bouton qui a ouvert le panneau (clavier).
+  const create = page.getByRole('button', { name: '+ Créer un défi' })
+  await create.click()
+  await page.getByRole('button', { name: 'Annuler' }).click()
+  await expect(create).toBeFocused()
+
+  await create.click()
+  await page.getByLabel('Cible').fill('abc')
+  await page.getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(page.getByLabel('Titre')).toBeFocused()
+  await expect(page.getByText('La valeur cible doit être un nombre supérieur à 0.')).toBeVisible()
+
   await page.getByLabel('Titre').fill('Hydratation de printemps')
   await page.getByLabel('Catégorie').selectOption({ label: 'Hydratation' })
   await page.getByLabel('Statut').selectOption({ label: 'Ouvert' })
@@ -50,6 +61,7 @@ test('REC-13 — Léa crée puis modifie un défi, visible ensuite côté utilis
   await page.getByLabel('Unité').selectOption('L/jour')
   await page.getByRole('button', { name: 'Enregistrer' }).click()
   await expect(page.getByText('La date de fin doit suivre la date de début.')).toBeVisible()
+  await expect(page.getByLabel('Date de fin')).toBeFocused()
 
   await page.getByLabel('Date de fin').fill('2026-03-31')
   await page.getByRole('button', { name: 'Enregistrer' }).click()
