@@ -10,7 +10,7 @@ test('ACC-GEN-01 — la stack locale répond', async ({ page, request }) => {
   await expect(page).toHaveTitle(/PULSE/)
 })
 
-test('F1-R12 — le 503 se pilote depuis les tests', async ({ request }) => {
+test('F1-R07 — le 503 se pilote depuis les tests', async ({ request }) => {
   const me = () => request.get(`${SIM_URL}/api/v1/auth/me`)
   await setAuthAvailable(false)
   try {
