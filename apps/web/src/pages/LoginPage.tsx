@@ -82,6 +82,12 @@ export function LoginPage() {
     if (mutation.isError) alertRef.current?.focus()
   }, [mutation.isError, mutation.submittedAt])
 
+  // Bandeau d'arrivée (session expirée, compte désactivé) : présent dès l'affichage, il ne
+  // serait pas annoncé par `role="status"` ; le focus le fait lire (T-107).
+  useEffect(() => {
+    if (reason) alertRef.current?.focus()
+  }, [reason])
+
   if (alreadyHome && !mutation.isPending) return <Navigate to={alreadyHome} replace />
 
   function submit(event: FormEvent) {
@@ -91,7 +97,9 @@ export function LoginPage() {
       password: password ? undefined : 'Le mot de passe est obligatoire.',
     }
     setFieldErrors(errors)
-    if (errors.email || errors.password) return
+    // Le focus sur le premier champ en erreur fait lire son libellé et son message (T-107).
+    if (errors.email) return document.getElementById('email')?.focus()
+    if (errors.password) return document.getElementById('password')?.focus()
     mutation.mutate()
   }
 

@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { Navigate, Outlet, useNavigate } from 'react-router'
 import { ApiError } from '../api/client'
 import { Alert } from '../components/Alert'
+import { PageTitle } from '../layout/PageTitle'
 import { Shell } from '../layout/Shell'
 import { LOGIN_KEY, type Role, type SessionState, SESSION_KEY, endSession, homeFor, sessionEnd, useSession } from './session'
 
@@ -29,7 +30,8 @@ export function RequireSession({ role }: { role: Role }) {
     // 503 ou réseau : alerte, sans déconnecter (F1-R43).
     return (
       <Shell>
-        <Alert tone="warning" title="Service momentanément indisponible">
+        <PageTitle>Service momentanément indisponible</PageTitle>
+        <Alert tone="warning">
           <p>Le service de connexion est momentanément indisponible. Réessayez dans quelques instants.</p>
           <button type="button" className="btn btn--secondary" onClick={() => void session.refetch()}>
             Réessayer
