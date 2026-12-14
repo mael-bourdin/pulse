@@ -26,7 +26,7 @@ Mettre le statut à jour dans la PR qui fait passer le test.
 | ACC-GEN-04 fonctionne sans le SI réel | F1-R20 | I | `api/f1_session` | à faire |
 | ACC-GEN-05 composants historiques non modifiés | ADR-01, ADR-03 | R | — | à faire |
 | ACC-GEN-06 erreurs compréhensibles | F1-R22 à R26, [api/endpoints.md](api/endpoints.md) | I + E2E | `api/socle` (404 et 405 en JSON), `api/security`, `e2e/rec-02`, `e2e/rec-04` | en cours (socle fait) |
-| ACC-GEN-07 données individuelles isolées | F6-R07, F4-R09, F5-R01 | I | `api/f6_admin`, `api/security` | à faire |
+| ACC-GEN-07 données individuelles isolées | F6-R07, F4-R09, F5-R01 | I | `api/f6_admin` (`f6_r07_admin_ne_lit_aucune_table_personnelle`, `acc_gen_07_admin_sans_donnees_individuelles`), `api/security` | en cours (partie admin faite ; F4-R09 et F5-R01 avec leurs routes) |
 
 ## F1 — Authentification (ACC-AUTH)
 

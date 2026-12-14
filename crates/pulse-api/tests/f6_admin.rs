@@ -402,3 +402,84 @@ async fn f6_r08_contenus_refus(pool: PgPool) {
     .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
+
+// --- Confidentialité de l'administration (F6-R07, ACC-GEN-07) ---
+
+/// Lignes de code d'un module, sans les commentaires (qui citent les tables interdites).
+fn code_of(source: &str) -> String {
+    source
+        .lines()
+        .filter(|line| !line.trim_start().starts_with("//"))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+#[test]
+fn f6_r07_admin_ne_lit_aucune_table_personnelle() {
+    for (module, source) in [
+        ("admin.rs", include_str!("../src/admin.rs")),
+        ("content.rs", include_str!("../src/content.rs")),
+    ] {
+        let code = code_of(source);
+        for table in ["preferences", "goals", "participations", "metrics"] {
+            assert!(!code.contains(table), "{module} cite la table {table}");
+        }
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn acc_gen_07_admin_sans_donnees_individuelles(pool: PgPool) {
+    seed::reset(&pool).await.unwrap();
+    let app = pulse(pool.clone()).await;
+
+    let keys = |value: &serde_json::Value| {
+        let mut keys: Vec<String> = value.as_object().unwrap().keys().cloned().collect();
+        keys.sort();
+        keys
+    };
+    let (_, challenges) = send(&app, Some(LEA), "GET", CHALLENGES, None).await;
+    for challenge in challenges.as_array().unwrap() {
+        assert_eq!(
+            keys(challenge),
+            [
+                "category",
+                "challengeId",
+                "description",
+                "endDate",
+                "startDate",
+                "status",
+                "targetValue",
+                "title",
+                "unit"
+            ]
+        );
+    }
+    let (_, contents) = send(&app, Some(LEA), "GET", CONTENTS, None).await;
+    for content in contents.as_array().unwrap() {
+        assert_eq!(
+            keys(content),
+            [
+                "category",
+                "contentId",
+                "publishedAt",
+                "status",
+                "title",
+                "type",
+                "updatedAt"
+            ]
+        );
+    }
+
+    // Passer un défi à CLOSED ne touche à aucune participation (F6-R05, F6-R07).
+    let before = participation_statuses(&pool, "chl-001").await;
+    let (status, _) = send(
+        &app,
+        Some(LEA),
+        "PUT",
+        &format!("{CHALLENGES}/chl-001"),
+        Some(body("CLOSED")),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(participation_statuses(&pool, "chl-001").await, before);
+}
