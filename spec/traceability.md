@@ -109,7 +109,7 @@ goal-004 appartient à Samira, goal-006 à Chloé : ces cas se testent avec leur
 | ACC-ADM-04 | F6-R03, F6-R05 | I | `api/f6_admin` | fait |
 | ACC-ADM-05 | F6-R04 | U + I | `dom/admin`, `api/f6_admin` | fait |
 | ACC-ADM-06 | F6-R05 | I | `api/f6_admin` | fait |
-| ACC-ADM-07 *(SHOULD)* | F6-R08 | I | `api/f6_admin` | à faire |
+| ACC-ADM-07 *(SHOULD)* | F6-R08 | U, I | `domain/content`, `api/f6_admin` (`acc_adm_07_contenus`, `f6_r08_contenus_refus`) | en cours (API faite, écran à faire) |
 
 ## Sécurité et qualité (ACC-SEC, ACC-QUAL)
 

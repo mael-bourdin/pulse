@@ -311,3 +311,84 @@ async fn f6_r02_ordre_de_creation_au_dela_de_999(pool: PgPool) {
         .collect();
     assert_eq!(ids.last().unwrap(), "chl-1000");
 }
+
+// --- Contenus /api/v1/admin/contents (F6-R08, SHOULD) ---
+
+const CONTENTS: &str = "/api/v1/admin/contents";
+
+fn content(status: &str) -> serde_json::Value {
+    json!({ "title": "Marcher après le déjeuner", "type": "CONSEIL", "category": "ACTIVITE", "status": status })
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn acc_adm_07_contenus(pool: PgPool) {
+    seed::reset(&pool).await.unwrap();
+    let app = pulse(pool.clone()).await;
+
+    let (status, listed) = send(&app, Some(LEA), "GET", CONTENTS, None).await;
+    assert_eq!(status, StatusCode::OK);
+    let count = listed.as_array().unwrap().len();
+    assert!(count >= 5);
+    assert!(listed[0].get("authorId").is_none());
+
+    // Création en brouillon : pas de date de publication, `updatedAt` = date du jour.
+    let (status, created) = send(&app, Some(LEA), "POST", CONTENTS, Some(content("DRAFT"))).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let id = created["contentId"].as_str().unwrap().to_string();
+    assert_eq!(id, format!("cnt-{:03}", count + 1));
+    assert_eq!(created["type"], "CONSEIL");
+    assert_eq!(created["publishedAt"], serde_json::Value::Null);
+    assert_eq!(created["updatedAt"], "2026-02-15");
+    let author: String = sqlx::query_scalar("SELECT author_id FROM contents WHERE content_id = $1")
+        .bind(&id)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(author, LEA);
+
+    // Publication : date du jour. Repassage en brouillon : plus de date.
+    let path = format!("{CONTENTS}/{id}");
+    let (status, published) = send(&app, Some(LEA), "PUT", &path, Some(content("PUBLISHED"))).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(published["publishedAt"], "2026-02-15");
+    let (_, draft) = send(&app, Some(LEA), "PUT", &path, Some(content("DRAFT"))).await;
+    assert_eq!(draft["publishedAt"], serde_json::Value::Null);
+
+    // Un contenu déjà publié garde sa date d'origine.
+    let (_, kept) = send(
+        &app,
+        Some(LEA),
+        "PUT",
+        &format!("{CONTENTS}/cnt-001"),
+        Some(content("PUBLISHED")),
+    )
+    .await;
+    assert_eq!(kept["publishedAt"], "2026-01-05");
+    assert_eq!(kept["updatedAt"], "2026-02-15");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn f6_r08_contenus_refus(pool: PgPool) {
+    seed::reset(&pool).await.unwrap();
+    let app = pulse(pool.clone()).await;
+
+    let (status, error) = send(&app, Some(ALEX), "GET", CONTENTS, None).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert_eq!(error["code"], "FORBIDDEN");
+
+    let mut empty = content("DRAFT");
+    empty["title"] = json!("  ");
+    let (status, error) = send(&app, Some(LEA), "POST", CONTENTS, Some(empty)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(error["details"][0]["field"], "title");
+
+    let (status, _) = send(
+        &app,
+        Some(LEA),
+        "PUT",
+        &format!("{CONTENTS}/cnt-999"),
+        Some(content("DRAFT")),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
