@@ -8,7 +8,7 @@ export
 
 DB_NAME ?= pulse
 
-.PHONY: help setup db migrate seed api test fmt lint deny web secrets check
+.PHONY: help setup db migrate seed api dev auth-down auth-up test fmt lint deny web secrets check
 
 help: ## Affiche cette aide
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -18,8 +18,14 @@ setup: ## Prépare le poste : .env, hook Git, base locale
 	@git config core.hooksPath .githooks
 	@command -v cargo >/dev/null || { echo "Rust manquant : installer rustup (spec/hosting.md)"; exit 1; }
 	@command -v psql >/dev/null || { echo "PostgreSQL manquant (Postgres.app ou brew install postgresql@16)"; exit 1; }
+	@command -v pnpm >/dev/null || { echo "pnpm manquant : corepack enable (ou npm i -g pnpm)"; exit 1; }
+	@# Jeton local de /__control (503 à la demande), propre à chaque poste (F1-R12).
+	@grep -q '^AUTH_SIM_CONTROL_TOKEN=.' .env || { \
+		sed -i.bak "s/^AUTH_SIM_CONTROL_TOKEN=.*/AUTH_SIM_CONTROL_TOKEN=$$(openssl rand -hex 16)/" .env && rm -f .env.bak; \
+		echo "Jeton de pilotage du simulateur ajouté à .env"; }
 	@$(MAKE) --no-print-directory db migrate
-	@echo "Poste prêt."
+	cd apps/web && pnpm install --frozen-lockfile
+	@echo "Poste prêt : make seed, puis make dev."
 
 db: ## Crée la base locale si elle n'existe pas
 	@psql -d postgres -Atc "SELECT 1 FROM pg_database WHERE datname = '$(DB_NAME)'" | grep -q 1 \
@@ -33,6 +39,24 @@ seed: migrate ## Efface les données et recharge HAC-DATA-001 (avant chaque dém
 
 api: ## Lance pulse-api sur :8080 (API + site compilé)
 	cargo run -p pulse-api
+
+dev: ## Simulateur :8081, API :8080 et Vite :5173 (ouvrir http://localhost:5173), Ctrl+C arrête tout
+	cargo build -p auth-simulator -p pulse-api
+	@trap 'kill 0' INT TERM EXIT; \
+		cargo run --quiet -p auth-simulator & \
+		cargo run --quiet -p pulse-api & \
+		(cd apps/web && pnpm exec vite) & \
+		wait
+
+auth-down: ## Le simulateur local répond 503 (REC-04), sans redémarrer
+	@curl -fsS -X POST "http://localhost:$(AUTH_SIM_PORT)/__control/availability" \
+		-H "X-Control-Token: $(AUTH_SIM_CONTROL_TOKEN)" -H 'Content-Type: application/json' \
+		-d '{"available":false}' >/dev/null && echo "Simulateur indisponible (503)."
+
+auth-up: ## Rétablit le simulateur local
+	@curl -fsS -X POST "http://localhost:$(AUTH_SIM_PORT)/__control/availability" \
+		-H "X-Control-Token: $(AUTH_SIM_CONTROL_TOKEN)" -H 'Content-Type: application/json' \
+		-d '{"available":true}' >/dev/null && echo "Simulateur disponible."
 
 test: ## Tests unitaires, de contrat et d'intégration (PostgreSQL local requis)
 	cargo test --workspace
