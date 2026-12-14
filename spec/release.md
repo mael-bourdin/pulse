@@ -34,7 +34,7 @@ Les deux sont des environnements de recette au sens d'ACC-SEC-02 (données et co
 
 | Version | Moment |
 |---|---|
-| `v0.1.0` | Fin S0 : specs, CI et release-please |
+| `v0.1.0` | Fin S0 : specs, CI, release-please, workspace et premières règles F4 et F5 |
 | `v0.2.0` | Socle déployé en production : schéma, squelette de l'API, seed, squelette React, domaine F3 |
 | `v0.3.0` | Fin S1 : F1 à F6 |
 | `v0.4.0` ou `v0.3.x` | Fin S2 : recette passée |
