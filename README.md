@@ -85,7 +85,10 @@ Analyse complète : [security.md](spec/security.md). L'essentiel :
 
 ### Usage de l'IA
 
-Conformément au CDC §9 et à ADR-25, l'équipe a utilisé des assistants de code IA. **À COMPLÉTER** : la liste des outils utilisés par chaque membre.
+Conformément au CDC §9 et à ADR-25, l'équipe a utilisé des assistants de code IA :
+
+- **Grégory** : Claude (Anthropic) ;
+- **Mael**, **Maxime**, **Simon** : **À COMPLÉTER**.
 
 - **À quoi** : générer du code et des tests à partir des exigences numérotées de `spec/`, relire des PR, rédiger une partie de la documentation.
 - **Règles** :
