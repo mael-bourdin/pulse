@@ -31,7 +31,9 @@ const REQUIRED = 'Champ obligatoire.'
 
 function fieldsOf(challenge?: Challenge): Fields {
   if (!challenge) return EMPTY
-  return { ...challenge, targetValue: String(challenge.targetValue) }
+  // Seulement les champs du corps : `challengeId` serait refusé comme clé inconnue (F6-R04).
+  const { title, category, status, description, startDate, endDate, targetValue, unit } = challenge
+  return { title, category, status, description, startDate, endDate, targetValue: String(targetValue), unit }
 }
 
 /** Contrôles faits avant l'envoi ; l'API refait tout et reste la référence (F6-R04). */
@@ -69,8 +71,11 @@ export function ChallengeForm({
 
   useEffect(() => heading.current?.focus(), [])
 
+  // Erreur sans champ du formulaire à signaler (409, 503, ou `details` sur un autre champ) : alerte.
   const generalError =
-    save.error instanceof ApiError && save.error.details.length === 0 ? save.error.message : undefined
+    save.error instanceof ApiError && !save.error.details.some((detail) => detail.field in EMPTY)
+      ? save.error.message
+      : undefined
   useEffect(() => {
     if (generalError) alertRef.current?.focus()
   }, [generalError])
@@ -102,7 +107,7 @@ export function ChallengeForm({
       {
         onSuccess: () => onDone(challenge ? 'Défi modifié.' : 'Défi créé.'),
         onError: (error) => {
-          if (!(error instanceof ApiError) || error.details.length === 0) return
+          if (!(error instanceof ApiError)) return
           const fromApi: Partial<Record<FieldName, string>> = {}
           for (const detail of error.details) {
             if (detail.field in EMPTY) fromApi[detail.field as FieldName] ??= detail.message
