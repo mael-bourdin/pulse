@@ -1,6 +1,10 @@
-//! Défis de l'administration en base (F6-R02 à F6-R06). Les contrôles de rôle (F6-R01) et
-//! les appels HTTP arrivent avec les routes `/api/v1/admin`, une fois la session F1 en place.
+//! Administration des défis (F6) : accès en base, puis routes `/api/v1/admin/challenges`
+//! derrière la session et le rôle FUNCTIONAL_ADMIN (F6-R01).
 
+mod common;
+
+use axum::http::StatusCode;
+use common::{ALEX, LEA, SAMIRA, pulse, send};
 use pulse_api::admin;
 use pulse_api::error::AppError;
 use pulse_api::seed;
@@ -162,4 +166,129 @@ fn acc_adm_05_controles_champs_en_details() {
     };
     let fields: Vec<_> = details.iter().map(|d| d.field.as_str()).collect();
     assert_eq!(fields, ["title", "endDate", "targetValue"]);
+}
+
+// --- Routes /api/v1/admin/challenges ---
+
+const CHALLENGES: &str = "/api/v1/admin/challenges";
+
+fn body(status: &str) -> serde_json::Value {
+    json!({
+        "title": "Hydratation de printemps",
+        "category": "HYDRATATION",
+        "description": "Boire 1,5 L d'eau par jour",
+        "startDate": "2026-03-01",
+        "endDate": "2026-03-31",
+        "targetValue": 1.5,
+        "unit": "L/jour",
+        "status": status
+    })
+}
+
+async fn count(pool: &PgPool) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM challenges")
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn acc_adm_01_reserve_admin(pool: PgPool) {
+    seed::reset(&pool).await.unwrap();
+    let app = pulse(pool.clone()).await;
+
+    let (status, listed) = send(&app, Some(LEA), "GET", CHALLENGES, None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(listed.as_array().unwrap().len(), 6);
+
+    let (status, created) = send(&app, Some(LEA), "POST", CHALLENGES, Some(body("UPCOMING"))).await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(created["challengeId"], "chl-007");
+    assert_eq!(created["targetValue"], 1.5);
+    assert!(created.get("createdBy").is_none());
+    let created_by: String =
+        sqlx::query_scalar("SELECT created_by FROM challenges WHERE challenge_id = 'chl-007'")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(created_by, LEA);
+
+    let path = format!("{CHALLENGES}/chl-007");
+    let (status, updated) = send(&app, Some(LEA), "PUT", &path, Some(body("OPEN"))).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(updated["status"], "OPEN");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn acc_adm_02_user_refuse(pool: PgPool) {
+    seed::reset(&pool).await.unwrap();
+    let app = pulse(pool.clone()).await;
+    let before = admin::list(&pool).await.unwrap();
+    let put = format!("{CHALLENGES}/chl-001");
+
+    for user in [ALEX, SAMIRA] {
+        for (method, path, payload) in [
+            ("GET", CHALLENGES, None),
+            ("POST", CHALLENGES, Some(body("OPEN"))),
+            ("PUT", put.as_str(), Some(body("CLOSED"))),
+        ] {
+            let (status, error) = send(&app, Some(user), method, path, payload).await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "{user} {method} {path}");
+            assert_eq!(error["code"], "FORBIDDEN");
+        }
+    }
+    let (status, error) = send(&app, None, "GET", CHALLENGES, None).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert_eq!(error["code"], "UNAUTHENTICATED");
+    assert_eq!(admin::list(&pool).await.unwrap(), before);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn acc_adm_05_refus_http_rien_enregistre(pool: PgPool) {
+    seed::reset(&pool).await.unwrap();
+    let app = pulse(pool.clone()).await;
+
+    let mut invalid = body("OPEN");
+    invalid["endDate"] = json!("2026-02-01");
+    invalid["targetValue"] = json!(0.001);
+    let (status, error) = send(&app, Some(LEA), "POST", CHALLENGES, Some(invalid)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(error["code"], "VALIDATION_ERROR");
+    let fields: Vec<_> = error["details"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| d["field"].as_str().unwrap())
+        .collect();
+    assert_eq!(fields, ["endDate", "targetValue"]);
+
+    // `createdBy` ne se choisit pas : clé inconnue (F6-R03, F6-R04).
+    let mut forged = body("OPEN");
+    forged["createdBy"] = json!("usr-10027");
+    let (status, error) = send(&app, Some(LEA), "POST", CHALLENGES, Some(forged)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(error["details"][0]["field"], "createdBy");
+
+    let (status, _) = send(&app, Some(LEA), "POST", CHALLENGES, Some(body("ARCHIVED"))).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(count(&pool).await, 6);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn f6_r06_put_defi_closed_409(pool: PgPool) {
+    seed::reset(&pool).await.unwrap();
+    let app = pulse(pool.clone()).await;
+
+    let path = format!("{CHALLENGES}/chl-004");
+    let (status, error) = send(&app, Some(LEA), "PUT", &path, Some(body("OPEN"))).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(
+        error,
+        json!({ "code": "INVALID_STATE", "message": "Un défi terminé ne peut plus être modifié." })
+    );
+
+    let path = format!("{CHALLENGES}/chl-999");
+    let (status, error) = send(&app, Some(LEA), "PUT", &path, Some(body("OPEN"))).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(error["code"], "NOT_FOUND");
 }

@@ -13,6 +13,7 @@ use std::time::Duration;
 
 use axum::extract::{DefaultBodyLimit, MatchedPath, Request, State};
 use axum::http::{HeaderName, HeaderValue, StatusCode, header};
+use axum::middleware::from_fn_with_state;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
@@ -29,7 +30,7 @@ use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::trace::TraceLayer;
 use tracing::Span;
 
-use crate::auth_client::AuthClient;
+use crate::auth_client::{AuthClient, Role};
 use crate::config::Config;
 use crate::error::{AppError, ErrorCode};
 
@@ -86,7 +87,7 @@ pub fn app(state: AppState) -> Router {
     let cookie_secure = state.config.cookie_secure;
     let routes = Router::new()
         .route("/health", get(health))
-        .nest("/api/v1", api())
+        .nest("/api/v1", api(&state))
         .method_not_allowed_fallback(|| async { AppError::MethodNotAllowed })
         .fallback(move |request: Request| site_or_api_not_found(site.clone(), request))
         .with_state(state);
@@ -148,10 +149,20 @@ async fn site_or_api_not_found(site: ServeDir<ServeFile>, request: Request) -> R
 }
 
 /// Routes `/api/v1`. Les fonctionnalités F1 à F6 s'y ajoutent.
-fn api() -> Router<AppState> {
+fn api(state: &AppState) -> Router<AppState> {
     Router::new()
+        .nest("/admin", admin(state))
         .method_not_allowed_fallback(|| async { AppError::MethodNotAllowed })
         .fallback(|| async { AppError::NotFound })
+}
+
+/// `/admin/*` : FUNCTIONAL_ADMIN seulement, un USER reçoit 403 (F6-R01). La couche est
+/// posée après toutes les routes du groupe (voir `session`).
+fn admin(state: &AppState) -> Router<AppState> {
+    admin::routes().route_layer(from_fn_with_state(
+        (state.clone(), Role::FunctionalAdmin),
+        session::require_role,
+    ))
 }
 
 /// `GET /health` : vérifie la base, n'appelle jamais le service d'auth (spec/hosting.md).
