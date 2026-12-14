@@ -162,8 +162,10 @@ async fn login(
     let Ok(Json(request)) = payload else {
         return bad_request();
     };
+    // Seule l'adresse est nettoyée : un mot de passe fait d'espaces n'est pas vide (F1-R04),
+    // il est simplement faux (401).
     let email = request.email.trim();
-    if email.is_empty() || request.password.trim().is_empty() {
+    if email.is_empty() || request.password.is_empty() {
         return bad_request();
     }
     let user = state.0.users.iter().find(|u| u.account.email == email);

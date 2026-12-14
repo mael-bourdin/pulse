@@ -101,6 +101,16 @@ async fn acc_auth_04_cles_supplementaires_ignorees() {
 }
 
 #[tokio::test]
+async fn acc_auth_04_mot_de_passe_en_espaces_401() {
+    let app = simulator();
+    let (status, _, body) = login(&app, json!({ "email": ALEX.0, "password": "   " })).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert!(body.contains("AUTH_INVALID_CREDENTIALS"));
+    let (status, _, _) = login(&app, json!({ "email": "   ", "password": ALEX.1 })).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
 async fn acc_auth_08_jeton_opaque_unique() {
     let app = simulator();
     let credentials = json!({ "email": ALEX.0, "password": ALEX.1 });

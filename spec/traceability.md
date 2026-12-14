@@ -35,7 +35,7 @@ Mettre le statut à jour dans la PR qui fait passer le test.
 | ACC-AUTH-01 | F1-R01 | I | `sim` : `acc_auth_02_endpoints_exposes` (login) | en cours : `/me` avec F1-B |
 | ACC-AUTH-02 | F1-R01 | I | `sim` : `acc_auth_02_endpoints_exposes` (login) | en cours : `/me` avec F1-B |
 | ACC-AUTH-03 | F1-R03 | I | `sim` : `acc_auth_03_login_200_structure_contrat` | fait |
-| ACC-AUTH-04 | F1-R04 | I | `sim` : `acc_auth_04_cles_supplementaires_ignorees`, corps inexploitable → 400 `AUTH_BAD_REQUEST` (`acc_auth_09_journaux_sans_secret`) ; tests de chaque rejet d'Axum avec F1-B | en cours |
+| ACC-AUTH-04 | F1-R04 | I | `sim` : `acc_auth_04_cles_supplementaires_ignorees`, `acc_auth_04_mot_de_passe_en_espaces_401`, corps inexploitable → 400 `AUTH_BAD_REQUEST` (`acc_auth_09_journaux_sans_secret`) ; tests de chaque rejet d'Axum avec F1-B | en cours |
 | ACC-AUTH-05 | F1-R05, F1-R22, F1-R30 | I + E2E | `sim`, `api/f1_session`, `e2e/rec-02` | à faire |
 | ACC-AUTH-06 | F1-R06, F1-R22 | I + E2E | `sim`, `api/f1_session`, `e2e/rec-03` | à faire |
 | ACC-AUTH-07 | F1-R07, F1-R12, F1-R22, F1-R26 | I + E2E | `sim`, `api/f1_session`, `e2e/rec-04` | à faire |
