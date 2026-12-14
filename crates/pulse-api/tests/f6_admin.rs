@@ -414,6 +414,9 @@ fn code_of(source: &str) -> String {
         .join("\n")
 }
 
+/// Garde-fou seulement : il repère un nom de table écrit en toutes lettres dans le SQL, pas
+/// une requête construite autrement. La preuve de F6-R07 est le test d'intégration
+/// `acc_gen_07_admin_sans_donnees_individuelles` ci-dessous.
 #[test]
 fn f6_r07_admin_ne_lit_aucune_table_personnelle() {
     for (module, source) in [
