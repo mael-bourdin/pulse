@@ -171,14 +171,14 @@ async fn views(
     let challenges: Vec<Challenge> = sqlx::query_as(
         "SELECT challenge_id, title, category::text AS category, description, start_date, \
            end_date, target_value, unit, status::text AS status \
-         FROM challenges WHERE $1::text IS NULL OR challenge_id = $1 ORDER BY challenge_id",
+         FROM challenges WHERE $1::text IS NULL OR challenge_id = $1 ORDER BY length(challenge_id), challenge_id",
     )
     .bind(only)
     .fetch_all(&mut *connection)
     .await?;
     let rows: Vec<ParticipationRow> = sqlx::query_as(
         "SELECT challenge_id, status::text AS status, joined_at, progress_value \
-         FROM participations WHERE user_id = $1 ORDER BY participation_id",
+         FROM participations WHERE user_id = $1 ORDER BY length(participation_id), participation_id",
     )
     .bind(user_id)
     .fetch_all(&mut *connection)

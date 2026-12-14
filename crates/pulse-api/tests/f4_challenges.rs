@@ -113,6 +113,50 @@ async fn f4_r04_identifiant_au_dela_de_999(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn acc_chal_04_participation_creee_pour_l_utilisateur_de_la_session(pool: PgPool) {
+    seeded(&pool).await;
+    challenges::join(&pool, MEHDI, "chl-005", today())
+        .await
+        .unwrap();
+    let row: (String, NaiveDate, String, String) = sqlx::query_as(
+        "SELECT user_id, joined_at, progress_value::text, status::text \
+         FROM participations WHERE challenge_id = 'chl-005' AND user_id = $1",
+    )
+    .bind(MEHDI)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(row, (MEHDI.into(), today(), "0.00".into(), "ACTIVE".into()));
+    // Aucune ligne n'est créée pour quelqu'un d'autre.
+    let others: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM participations WHERE challenge_id = 'chl-005' AND user_id <> $1",
+    )
+    .bind(MEHDI)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(others, 0);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn acc_chal_05_pas_de_doublon_actif(pool: PgPool) {
+    seeded(&pool).await;
+    // Alex est déjà ACTIVE sur chl-001 (part-001) : refus par la règle du domaine, sans écriture.
+    let error = challenges::join(&pool, ALEX, "chl-001", today())
+        .await
+        .unwrap_err();
+    assert!(matches!(error, AppError::AlreadyJoined), "{error:?}");
+    let count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM participations WHERE challenge_id = 'chl-001' AND user_id = $1",
+    )
+    .bind(ALEX)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(count, 1);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn acc_chal_05_deux_inscriptions_simultanees(pool: PgPool) {
     seeded(&pool).await;
     let (a, b) = tokio::join!(
@@ -130,7 +174,7 @@ async fn acc_chal_05_deux_inscriptions_simultanees(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
-async fn acc_chal_06_closed_et_upcoming_refuses(pool: PgPool) {
+async fn acc_chal_06_closed_refuse(pool: PgPool) {
     seeded(&pool).await;
     for (id, message) in [
         (
