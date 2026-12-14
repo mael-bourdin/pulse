@@ -207,11 +207,13 @@ async fn method_not_allowed() -> Response {
     )
 }
 
-/// `email` et `password` textuels et non vides une fois trimés ; les autres clés sont ignorées.
+/// `email` et `password` textuels et non vides ; les autres clés sont ignorées. Seule
+/// l'adresse est trimée : un mot de passe fait d'espaces n'est pas vide (F1-R04), il est
+/// simplement faux (401).
 fn credentials(body: &Value) -> Option<(&str, &str)> {
     let email = body.get("email")?.as_str()?.trim();
     let password = body.get("password")?.as_str()?;
-    (!email.is_empty() && !password.trim().is_empty()).then_some((email, password))
+    (!email.is_empty() && !password.is_empty()).then_some((email, password))
 }
 
 /// `POST /api/v1/auth/login` (HAC-API-001 §4, F1-R03 à F1-R07).
