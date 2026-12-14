@@ -34,9 +34,10 @@ pub struct Challenge {
 const COLUMNS: &str = "challenge_id, title, category::text AS category, description, \
      start_date, end_date, target_value, unit, status::text AS status";
 
-/// Tous les défis, dans l'ordre de création (F6-R02).
+/// Tous les défis, dans l'ordre de création (F6-R02) : `chl-1000` après `chl-999`.
 pub async fn list(pool: &PgPool) -> Result<Vec<Challenge>, AppError> {
-    let sql = format!("SELECT {COLUMNS} FROM challenges ORDER BY challenge_id");
+    let sql =
+        format!("SELECT {COLUMNS} FROM challenges ORDER BY length(challenge_id), challenge_id");
     Ok(sqlx::query_as(&sql).fetch_all(pool).await?)
 }
 
