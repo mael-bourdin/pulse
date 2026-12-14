@@ -7,8 +7,10 @@ SHELL := /bin/bash
 export
 
 DB_NAME ?= pulse
+# Environnement Railway visé par les commandes *-remote : production, ou ENV=staging.
+ENV ?= production
 
-.PHONY: help setup db migrate seed api dev auth-down auth-up test fmt lint deny web secrets check
+.PHONY: help setup db migrate seed api dev auth-down auth-up auth-down-remote auth-up-remote test fmt lint deny web secrets check
 
 help: ## Affiche cette aide
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -57,6 +59,21 @@ auth-up: ## Rétablit le simulateur local
 	@curl -fsS -X POST "http://localhost:$(AUTH_SIM_PORT)/__control/availability" \
 		-H "X-Control-Token: $(AUTH_SIM_CONTROL_TOKEN)" -H 'Content-Type: application/json' \
 		-d '{"available":true}' >/dev/null && echo "Simulateur disponible."
+
+# Le simulateur n'est joignable que sur le réseau privé de Railway : la commande s'exécute
+# dans son conteneur (railway ssh) et lit le jeton de pilotage dans ses variables, jamais
+# sur le poste (spec/hosting.md → Données et 503).
+auth-down-remote: ## Le simulateur en ligne répond 503 (REC-04), sans redémarrer ; ENV=staging possible
+	@command -v railway >/dev/null || { echo "CLI Railway manquante : brew install railway, puis railway login et railway link"; exit 1; }
+	@railway ssh --service auth-simulator --environment $(ENV) -- sh -c \
+		'curl -fsS -X POST "http://localhost:$${AUTH_SIM_PORT:-8081}/__control/availability" -H "X-Control-Token: $$AUTH_SIM_CONTROL_TOKEN" -H "Content-Type: application/json" -d "{\"available\":false}"' \
+		>/dev/null && echo "Simulateur $(ENV) indisponible (503)."
+
+auth-up-remote: ## Rétablit le simulateur en ligne ; ENV=staging possible
+	@command -v railway >/dev/null || { echo "CLI Railway manquante : brew install railway, puis railway login et railway link"; exit 1; }
+	@railway ssh --service auth-simulator --environment $(ENV) -- sh -c \
+		'curl -fsS -X POST "http://localhost:$${AUTH_SIM_PORT:-8081}/__control/availability" -H "X-Control-Token: $$AUTH_SIM_CONTROL_TOKEN" -H "Content-Type: application/json" -d "{\"available\":true}"' \
+		>/dev/null && echo "Simulateur $(ENV) disponible."
 
 test: ## Tests unitaires, de contrat et d'intégration (PostgreSQL local requis)
 	cargo test --workspace
