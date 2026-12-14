@@ -1,0 +1,140 @@
+import { useEffect, useRef, useState } from 'react'
+import { NavLink } from 'react-router'
+import { Alert } from '../components/Alert'
+import { useAdminChallenges } from '../features/admin/api'
+import { ChallengeForm } from '../features/admin/ChallengeForm'
+import { CATEGORY_LABELS, STATUS_LABELS, formatTarget, shortDate, type Challenge } from '../features/admin/types'
+import { PageTitle } from '../layout/PageTitle'
+
+/** Formulaire ouvert : `null` = création, un défi = modification ou consultation. */
+type Editing = { challenge: Challenge | null } | undefined
+
+/** `/admin` : défis de l'administration fonctionnelle (F6 → Écrans, UX p.10). */
+export function AdminChallenges() {
+  const challenges = useAdminChallenges()
+  const [editing, setEditing] = useState<Editing>()
+  const [notice, setNotice] = useState<string>()
+  const noticeRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (notice) noticeRef.current?.focus()
+  }, [notice])
+
+  function open(challenge: Challenge | null) {
+    setNotice(undefined)
+    setEditing({ challenge })
+  }
+
+  function done(message: string) {
+    setEditing(undefined)
+    setNotice(message)
+  }
+
+  return (
+    <section aria-labelledby="titre-page">
+      <PageTitle>Administration PULSE</PageTitle>
+
+      <div className="admin-bar">
+        <nav aria-label="Sections de l'administration">
+          <ul className="tabs">
+            <li>
+              <NavLink to="/admin" end>
+                Défis
+              </NavLink>
+            </li>
+            <li>
+              <NavLink to="/admin/contenus">Contenus (secondaire)</NavLink>
+            </li>
+          </ul>
+        </nav>
+        <button type="button" className="btn" onClick={() => open(null)}>
+          + Créer un défi
+        </button>
+      </div>
+
+      <p className="privacy admin-privacy">
+        L'administration fonctionnelle ne donne aucun accès aux objectifs, préférences ou progressions
+        individuelles.
+      </p>
+
+      {notice && (
+        <Alert ref={noticeRef} tone="info">
+          <p>{notice}</p>
+        </Alert>
+      )}
+
+      {editing && (
+        <ChallengeForm
+          key={editing.challenge?.challengeId ?? 'nouveau'}
+          challenge={editing.challenge ?? undefined}
+          onDone={done}
+          onCancel={() => setEditing(undefined)}
+        />
+      )}
+
+      {challenges.isPending && <p role="status">Chargement des défis…</p>}
+
+      {challenges.isError && (
+        <Alert tone="error">
+          <p>{challenges.error.message}</p>
+        </Alert>
+      )}
+
+      {challenges.data?.length === 0 && (
+        <div className="card empty">
+          <h2>Aucun défi</h2>
+          <p>Créez le premier défi proposé aux utilisateurs.</p>
+          <button type="button" className="btn" onClick={() => open(null)}>
+            Créer un défi
+          </button>
+        </div>
+      )}
+
+      {challenges.data && challenges.data.length > 0 && (
+        <div className="table-scroll" role="region" aria-labelledby="legende-defis" tabIndex={0}>
+          <table className="table">
+            <caption id="legende-defis" className="visually-hidden">
+              Défis proposés aux utilisateurs
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Titre</th>
+                <th scope="col">Catégorie</th>
+                <th scope="col">Statut</th>
+                <th scope="col">Période</th>
+                <th scope="col">Cible</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {challenges.data.map((challenge) => {
+                const action = challenge.status === 'CLOSED' ? 'Consulter' : 'Modifier'
+                return (
+                  <tr key={challenge.challengeId}>
+                    <td>{challenge.title}</td>
+                    <td>{CATEGORY_LABELS[challenge.category]}</td>
+                    <td>{STATUS_LABELS[challenge.status]}</td>
+                    <td>
+                      {shortDate(challenge.startDate)} → {shortDate(challenge.endDate)}
+                    </td>
+                    <td>{formatTarget(challenge)}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="btn btn--secondary btn--small"
+                        aria-label={`${action} ${challenge.title}`}
+                        onClick={() => open(challenge)}
+                      >
+                        {action}
+                      </button>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  )
+}
