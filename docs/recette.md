@@ -69,8 +69,10 @@ Le détail, critère par critère, est dans [spec/traceability.md](../spec/trace
 |---|---|---|---|---|
 | A1 | Session expirée puis connexion d'un autre utilisateur dans le même onglet : les préférences du premier restaient affichées et pouvaient être enregistrées sur le compte du second | Critique (§12, condition 6) | Cache vidé au changement de session (#131), test dans `e2e/rec-06` | Corrigée, à fusionner |
 | A2 | Le mot de passe envoyé pouvait être recopié dans un journal `trace` ou une réponse 422 du simulateur | Critique (§12, condition 6) | Rejets d'Axum coupés du journal, 400 du contrat à la place du 422 (#101) | Corrigée, à fusionner |
-| A3 | Identifiants tronqués au-delà de 999 : le millième objectif recevait `goal-100`, déjà pris | Non bloquante | Objectifs et préférences corrigés (#129, #132), test `f3_r03_identifiant_au_dela_de_999` | À corriger pour les participations (#126) et les défis (#121) |
+| A3 | Identifiants tronqués au-delà de 999 : le millième objectif recevait `goal-100`, déjà pris | Non bloquante | Corrigé partout (#121, #126, #130, #132), avec un test au-delà de 999 pour chaque type d'identifiant | Corrigée, à fusionner |
 | A4 | Trois vulnérabilités publiées dans `serde_json` 1.0.154 | Non bloquante | Passage en 1.0.157 (#128) | Corrigée |
+| A5 | Page blanche juste après la connexion d'Alex, une fois #117 et #123 réunies : le tableau de bord remplace la session en cache par une donnée d'une autre forme | Critique (bloque REC-01) | Lire la session avec `useSession` dans `Dashboard.tsx` (#123), vérifié en local | À corriger |
+| A6 | Modification d'un défi impossible : l'écran envoie `challengeId` dans le corps, l'API le refuse (400) et aucun message ne s'affiche | Critique (§12, condition 8, bloque REC-13) | Retirer `challengeId` du corps dans `ChallengeForm.tsx` (#142), vérifié en local | À corriger |
 
 ## 5. Écarts restants
 
