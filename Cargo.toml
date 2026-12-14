@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/pulse-domain", "crates/pulse-api", "crates/auth-simulator"]
+# App Tauri : macOS seulement, construite par `make desktop` (spec/architecture.md).
+exclude = ["apps/desktop/src-tauri"]
 
 [workspace.package]
 version = "0.1.0"
