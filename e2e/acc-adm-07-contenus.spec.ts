@@ -11,7 +11,12 @@ test('ACC-ADM-07 — Léa crée, publie puis remet en brouillon un contenu', asy
   await expect(page.getByRole('table', { name: 'Contenus éditoriaux' })).toBeVisible()
   await expectAccessible(page)
 
+  // Annuler rend le focus au bouton qui a ouvert le panneau, Safari compris.
   const create = page.getByRole('button', { name: '+ Créer un contenu' })
+  await create.click()
+  await page.getByRole('button', { name: 'Annuler' }).click()
+  await expect(create).toBeFocused()
+
   await create.click()
   await page.getByRole('button', { name: 'Enregistrer' }).click()
   await expect(page.getByLabel('Titre')).toBeFocused()
