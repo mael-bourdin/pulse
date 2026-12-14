@@ -20,7 +20,7 @@ Mettre le statut à jour dans la PR qui fait passer le test.
 
 | Critère | Exigences | Niveau | Fichier | Statut |
 |---|---|---|---|---|
-| ACC-GEN-01 installation depuis le dépôt | [hosting.md](hosting.md) | R (clone neuf + README) + E2E | `e2e/smoke` | à faire |
+| ACC-GEN-01 installation depuis le dépôt | [hosting.md](hosting.md) | R (clone neuf + README) + E2E | `e2e/smoke` | en cours (E2E fait) |
 | ACC-GEN-02 écrans réellement développés | F1 à F6, sections « Écrans » | E2E | `e2e/rec-*` | à faire |
 | ACC-GEN-03 logique effective et données DATA | [data-model.md](data-model.md) (seed) | E2E | `e2e/rec-*` | à faire |
 | ACC-GEN-04 fonctionne sans le SI réel | F1-R20 | I | `api/f1_session` | à faire |
