@@ -60,6 +60,13 @@ pub async fn upsert(
                  FROM jsonb_to_record($2) AS x(\"themePrioritaire\" category, \
                    notifications boolean, \"frequenceRappel\" reminder_frequency, \
                    \"momentPrefere\" preferred_moment, \"participationDefis\" boolean) \
+                 ON CONFLICT (user_id) DO UPDATE SET \
+                   theme_prioritaire = EXCLUDED.theme_prioritaire, \
+                   notifications = EXCLUDED.notifications, \
+                   frequence_rappel = EXCLUDED.frequence_rappel, \
+                   moment_prefere = EXCLUDED.moment_prefere, \
+                   participation_defis = EXCLUDED.participation_defis, \
+                   updated_at = now() \
                  RETURNING {AS_JSON}"
             ))
             .bind(user_id)

@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use pulse_api::{preferences, seed};
 use pulse_domain::goal::Category;
 use pulse_domain::preferences::{Preferences, PreferredMoment, ReminderFrequency};
@@ -96,5 +98,35 @@ async fn f2_r07_upsert_cree_les_preferences_absentes(pool: PgPool) {
     assert_eq!(
         preferences::find(&pool, ALEX).await.unwrap(),
         Some(changed())
+    );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn f2_r07_deux_premieres_ecritures_simultanees(pool: PgPool) {
+    let mut first = pool.begin().await.unwrap();
+    sqlx::query(
+        "INSERT INTO preferences (preference_id, user_id, theme_prioritaire, notifications, \
+           frequence_rappel, moment_prefere, participation_defis) \
+         VALUES ('pref-100', $1, 'ACTIVITE', true, 'QUOTIDIEN', 'MATIN', true)",
+    )
+    .bind(ALEX)
+    .execute(&mut *first)
+    .await
+    .unwrap();
+
+    let body = changed();
+    let (second, ()) = tokio::join!(preferences::upsert(&pool, ALEX, &body), async {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        first.commit().await.unwrap();
+    });
+
+    assert_eq!(second.unwrap(), changed());
+    assert_eq!(
+        preferences::find(&pool, ALEX).await.unwrap(),
+        Some(changed())
+    );
+    assert_eq!(
+        preference_id(&pool, ALEX).await.as_deref(),
+        Some("pref-100")
     );
 }
