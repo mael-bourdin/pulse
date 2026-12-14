@@ -38,4 +38,5 @@ test("Accessibilité AA — espace d'Alex", async ({ page }) => {
 test('Accessibilité AA — administration de Léa', async ({ page }) => {
   await login(page, LEA)
   await expectScreen(page, '/admin', 'Administration PULSE')
+  await expectScreen(page, '/admin/contenus', 'Administration PULSE')
 })
