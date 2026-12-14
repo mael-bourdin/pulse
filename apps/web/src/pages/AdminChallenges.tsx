@@ -15,12 +15,15 @@ export function AdminChallenges() {
   const [editing, setEditing] = useState<Editing>()
   const [notice, setNotice] = useState<string>()
   const noticeRef = useRef<HTMLDivElement>(null)
+  // Bouton qui a ouvert le panneau : il reprend le focus à l'annulation (clavier).
+  const opener = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     if (notice) noticeRef.current?.focus()
   }, [notice])
 
   function open(challenge: Challenge | null) {
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     setNotice(undefined)
     setEditing({ challenge })
   }
@@ -63,7 +66,10 @@ export function AdminChallenges() {
           key={editing.challenge?.challengeId ?? 'nouveau'}
           challenge={editing.challenge ?? undefined}
           onDone={done}
-          onCancel={() => setEditing(undefined)}
+          onCancel={() => {
+            setEditing(undefined)
+            opener.current?.focus()
+          }}
         />
       )}
 

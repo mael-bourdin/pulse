@@ -28,6 +28,13 @@ const EMPTY: Fields = {
 
 const DATE_ORDER = 'La date de fin doit suivre la date de début.'
 const REQUIRED = 'Champ obligatoire.'
+const NOT_A_NUMBER = 'La valeur cible doit être un nombre supérieur à 0.'
+
+/** « 1,5 » ou « 1.5 » → 1.5 ; `NaN` si ce n'est pas un nombre. */
+function toNumber(text: string): number {
+  const normalized = text.trim().replace(',', '.')
+  return /^-?\d+(\.\d+)?$/.test(normalized) ? Number(normalized) : NaN
+}
 
 function fieldsOf(challenge?: Challenge): Fields {
   if (!challenge) return EMPTY
@@ -44,6 +51,9 @@ function check(fields: Fields): Partial<Record<FieldName, string>> {
   }
   if (!errors.startDate && !errors.endDate && fields.endDate < fields.startDate) {
     errors.endDate = DATE_ORDER
+  }
+  if (!errors.targetValue && Number.isNaN(toNumber(fields.targetValue))) {
+    errors.targetValue = NOT_A_NUMBER
   }
   return errors
 }
@@ -63,6 +73,9 @@ export function ChallengeForm({
 }) {
   const [fields, setFields] = useState<Fields>(() => fieldsOf(challenge))
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({})
+  // Champ à focaliser après un refus. Le focus est posé par un effet, une fois le champ rendu
+  // et actif : pendant l'envoi, un champ désactivé ne peut pas le recevoir.
+  const [focusField, setFocusField] = useState<{ name: FieldName }>()
   const save = useSaveChallenge()
   const heading = useRef<HTMLHeadingElement>(null)
   const alertRef = useRef<HTMLDivElement>(null)
@@ -80,19 +93,26 @@ export function ChallengeForm({
     if (generalError) alertRef.current?.focus()
   }, [generalError])
 
+  useEffect(() => {
+    if (focusField) document.getElementById(`defi-${focusField.name}`)?.focus()
+  }, [focusField])
+
+  function showErrors(found: Partial<Record<FieldName, string>>) {
+    setErrors(found)
+    const first = Object.keys(found)[0] as FieldName | undefined
+    if (first) setFocusField({ name: first })
+  }
+
   function set(name: FieldName, value: string) {
     setFields((current) => ({ ...current, [name]: value }))
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (save.isPending) return
     const found = check(fields)
-    setErrors(found)
-    const first = Object.keys(found)[0]
-    if (first) {
-      document.getElementById(`defi-${first}`)?.focus()
-      return
-    }
+    showErrors(found)
+    if (Object.keys(found).length > 0) return
     const input: ChallengeInput = {
       ...fields,
       title: fields.title.trim(),
@@ -100,7 +120,7 @@ export function ChallengeForm({
       category: fields.category as Category,
       status: fields.status as ChallengeStatus,
       unit: fields.unit as ChallengeInput['unit'],
-      targetValue: Number(fields.targetValue.replace(',', '.')),
+      targetValue: toNumber(fields.targetValue),
     }
     save.mutate(
       { challengeId: challenge?.challengeId, input },
@@ -112,9 +132,7 @@ export function ChallengeForm({
           for (const detail of error.details) {
             if (detail.field in EMPTY) fromApi[detail.field as FieldName] ??= detail.message
           }
-          setErrors(fromApi)
-          const firstFromApi = Object.keys(fromApi)[0]
-          if (firstFromApi) document.getElementById(`defi-${firstFromApi}`)?.focus()
+          showErrors(fromApi)
         },
       },
     )
@@ -156,7 +174,7 @@ export function ChallengeForm({
         <p className="muted">Tous les champs sont obligatoires.</p>
       )}
       <form noValidate onSubmit={submit}>
-        <fieldset disabled={readOnly || save.isPending} className="admin-form__fields">
+        <fieldset disabled={readOnly} className="admin-form__fields">
           <legend className="visually-hidden">{title}</legend>
           <div className="field admin-form__wide">
             <label htmlFor="defi-title">Titre</label>
@@ -235,7 +253,7 @@ export function ChallengeForm({
         </fieldset>
         <div className="admin-form__actions">
           {!readOnly && (
-            <button type="submit" className="btn" disabled={save.isPending}>
+            <button type="submit" className="btn" aria-disabled={save.isPending || undefined}>
               {save.isPending ? 'Enregistrement…' : 'Enregistrer'}
             </button>
           )}
