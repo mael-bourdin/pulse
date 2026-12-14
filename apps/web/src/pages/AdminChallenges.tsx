@@ -22,8 +22,10 @@ export function AdminChallenges() {
     if (notice) noticeRef.current?.focus()
   }, [notice])
 
-  function open(challenge: Challenge | null) {
-    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  // Le bouton cliqué est passé explicitement : Safari ne donne pas le focus à un bouton
+  // cliqué, donc `document.activeElement` n'est pas fiable ici.
+  function open(button: HTMLElement, challenge: Challenge | null) {
+    opener.current = button
     setNotice(undefined)
     setEditing({ challenge })
   }
@@ -50,7 +52,7 @@ export function AdminChallenges() {
             </li>
           </ul>
         </nav>
-        <button type="button" className="btn" onClick={() => open(null)}>
+        <button type="button" className="btn" onClick={(event) => open(event.currentTarget, null)}>
           + Créer un défi
         </button>
       </div>
@@ -85,7 +87,7 @@ export function AdminChallenges() {
         <div className="card empty">
           <h2>Aucun défi</h2>
           <p>Créez le premier défi proposé aux utilisateurs.</p>
-          <button type="button" className="btn" onClick={() => open(null)}>
+          <button type="button" className="btn" onClick={(event) => open(event.currentTarget, null)}>
             Créer un défi
           </button>
         </div>
@@ -128,7 +130,7 @@ export function AdminChallenges() {
                         type="button"
                         className="btn btn--secondary btn--small"
                         aria-label={`${action} ${challenge.title}`}
-                        onClick={() => open(challenge)}
+                        onClick={(event) => open(event.currentTarget, challenge)}
                       >
                         {action}
                       </button>
