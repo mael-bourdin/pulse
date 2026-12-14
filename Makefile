@@ -69,8 +69,10 @@ auth-up: ## Rétablit le simulateur local
 
 # En ligne, le simulateur n'est joignable que sur le réseau privé de Railway : la commande
 # s'exécute dans son conteneur (railway ssh), avec son port et son jeton (spec/hosting.md).
-REMOTE_AVAILABILITY = railway ssh --service auth-simulator -- sh -c \
-	'curl -fsS -X POST "http://localhost:$$AUTH_SIM_PORT/__control/availability" \
+# RAILWAY_ENV choisit l'environnement Railway visé (`make auth-down-remote RAILWAY_ENV=staging`).
+RAILWAY_ENV ?= production
+REMOTE_AVAILABILITY = railway ssh --service auth-simulator --environment $(RAILWAY_ENV) -- sh -c \
+	'curl -fsS -X POST "http://localhost:$${AUTH_SIM_PORT:-8081}/__control/availability" \
 	-H "X-Control-Token: $$AUTH_SIM_CONTROL_TOKEN" -H "Content-Type: application/json" \
 	-d "{\"available\":$(1)}" >/dev/null'
 
