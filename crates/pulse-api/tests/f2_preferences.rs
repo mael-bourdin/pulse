@@ -1,5 +1,7 @@
 mod common;
 
+use std::time::Duration;
+
 use axum::Router;
 use axum::http::StatusCode;
 use common::{ALEX, LEA, SAMIRA, pulse, send};
@@ -214,5 +216,32 @@ async fn f2_r07_identifiant_au_dela_de_999(pool: PgPool) {
     assert_eq!(
         preference_id(&pool, ALEX).await.as_deref(),
         Some("pref-1000")
+    );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn f2_r07_deux_premieres_ecritures_simultanees(pool: PgPool) {
+    let app = pulse(pool.clone()).await;
+    let mut first = pool.begin().await.unwrap();
+    sqlx::query(
+        "INSERT INTO preferences (preference_id, user_id, theme_prioritaire, notifications, \
+           frequence_rappel, moment_prefere, participation_defis) \
+         VALUES ('pref-100', $1, 'ACTIVITE', true, 'QUOTIDIEN', 'MATIN', true)",
+    )
+    .bind(ALEX)
+    .execute(&mut *first)
+    .await
+    .unwrap();
+
+    let ((status, saved), ()) = tokio::join!(save(&app, ALEX, changed()), async {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        first.commit().await.unwrap();
+    });
+
+    assert_eq!((status, saved), (StatusCode::OK, changed()));
+    assert_eq!(read(&app, ALEX).await, (StatusCode::OK, changed()));
+    assert_eq!(
+        preference_id(&pool, ALEX).await.as_deref(),
+        Some("pref-100")
     );
 }
