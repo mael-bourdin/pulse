@@ -4,7 +4,7 @@ import { Navigate, Outlet, useNavigate } from 'react-router'
 import { ApiError } from '../api/client'
 import { Alert } from '../components/Alert'
 import { Shell } from '../layout/Shell'
-import { type Role, type SessionState, SESSION_KEY, homeFor, sessionEnd, setSession, useSession } from './session'
+import { LOGIN_KEY, type Role, type SessionState, SESSION_KEY, endSession, homeFor, sessionEnd, useSession } from './session'
 
 /** Raison affichée sur la page de connexion (F1-R42, F1-R43). */
 export type LoginReason = 'expired' | 'disabled'
@@ -70,9 +70,7 @@ export function SessionEvents() {
       if (end) {
         const current = queryClient.getQueryData<SessionState>(SESSION_KEY)
         // Une fois la session ouverte, tout 401 vaut une expiration (F1-R43).
-        const state: SessionState =
-          end.status === 'anonymous' && current?.status === 'ok' ? { status: 'expired' } : end
-        setSession(queryClient, state)
+        endSession(queryClient, end.status === 'anonymous' && current?.status === 'ok' ? { status: 'expired' } : end)
         return
       }
       if (error instanceof ApiError && error.code === 'FORBIDDEN') {
@@ -86,7 +84,9 @@ export function SessionEvents() {
       }
     })
     const mutations = queryClient.getMutationCache().subscribe((event) => {
-      if (event.type === 'updated' && event.action.type === 'error') {
+      // Une connexion refusée n'est pas une fin de session : la page l'affiche elle-même.
+      const isLogin = event.mutation?.options.mutationKey?.[0] === LOGIN_KEY[0]
+      if (event.type === 'updated' && event.action.type === 'error' && !isLogin) {
         onError(event.action.error)
       }
     })
