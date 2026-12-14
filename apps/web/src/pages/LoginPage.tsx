@@ -5,7 +5,7 @@ import { ApiError } from '../api/client'
 import { Alert } from '../components/Alert'
 import { PageTitle } from '../layout/PageTitle'
 import { type LoginReason, useRedirectIfLoggedIn } from '../session/SessionGuard'
-import { homeFor, login, setSession } from '../session/session'
+import { LOGIN_KEY, homeFor, login, setSession } from '../session/session'
 
 interface LoginError {
   tone: 'error' | 'warning' | 'info'
@@ -55,7 +55,12 @@ export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const alreadyHome = useRedirectIfLoggedIn()
-  const reason = (location.state as { reason?: LoginReason } | null)?.reason
+  // Raison lue une seule fois, puis retirée de l'historique : le bandeau ne revient pas
+  // après un rechargement de la page.
+  const [reason] = useState(() => (location.state as { reason?: LoginReason } | null)?.reason)
+  useEffect(() => {
+    if (location.state) void navigate('.', { replace: true, state: null })
+  }, [location.state, navigate])
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -63,6 +68,7 @@ export function LoginPage() {
   const alertRef = useRef<HTMLDivElement>(null)
 
   const mutation = useMutation({
+    mutationKey: LOGIN_KEY,
     mutationFn: () => login(email.trim(), password),
     onSuccess: (user) => {
       setSession(queryClient, { status: 'ok', user })
@@ -94,9 +100,10 @@ export function LoginPage() {
   return (
     <div className="login">
       <section className="login__intro" aria-labelledby="bienvenue">
-        <h2 id="bienvenue" className="login__welcome">
+        {/* Pas un titre : le seul h1 de la page, « Se connecter », vient après dans le DOM. */}
+        <p id="bienvenue" className="login__welcome">
           Bienvenue dans PULSE
-        </h2>
+        </p>
         <p>Votre espace personnel pour suivre vos objectifs, vos défis et votre progression.</p>
         <div className="privacy">
           <p className="privacy__title">Confidentialité</p>

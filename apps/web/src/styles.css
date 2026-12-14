@@ -103,9 +103,9 @@ a { color: var(--c-accent); }
 
 /* --- F1 : connexion, alertes, en-tête connecté --- */
 :root {
-  --c-error: #a3271b;        /* 6.9:1 sur blanc */
+  --c-error: #952318;        /* 7.2:1 sur le fond d'alerte, 8.3:1 sur blanc */
   --c-error-bg: #fdecea;
-  --c-warning: #7a4a00;      /* 7.2:1 sur fond ambre clair */
+  --c-warning: #744600;      /* 7.3:1 sur le fond d'alerte ambre */
   --c-warning-bg: #fff4dc;
   --c-info-bg: #e7f3f1;
 }
@@ -170,7 +170,7 @@ a { color: var(--c-accent); }
   max-width: 960px;
   margin: 0 auto;
 }
-.login__welcome { font-size: 1.75rem; margin-top: 0; }
+.login__welcome { font-size: 1.75rem; font-weight: 700; margin-top: 0; }
 .privacy {
   margin-top: var(--space);
   padding: var(--space);
