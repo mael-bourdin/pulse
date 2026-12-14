@@ -115,6 +115,16 @@ async fn f4_r04_identifiant_au_dela_de_999(pool: PgPool) {
 #[sqlx::test(migrations = "../../migrations")]
 async fn acc_chal_04_participation_creee_pour_l_utilisateur_de_la_session(pool: PgPool) {
     seeded(&pool).await;
+    let others = |pool: PgPool| async move {
+        sqlx::query_scalar::<_, i64>(
+            "SELECT count(*) FROM participations WHERE challenge_id = 'chl-005' AND user_id <> $1",
+        )
+        .bind(MEHDI)
+        .fetch_one(&pool)
+        .await
+        .unwrap()
+    };
+    let before = others(pool.clone()).await;
     challenges::join(&pool, MEHDI, "chl-005", today())
         .await
         .unwrap();
@@ -127,15 +137,8 @@ async fn acc_chal_04_participation_creee_pour_l_utilisateur_de_la_session(pool: 
     .await
     .unwrap();
     assert_eq!(row, (MEHDI.into(), today(), "0.00".into(), "ACTIVE".into()));
-    // Aucune ligne n'est créée pour quelqu'un d'autre.
-    let others: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM participations WHERE challenge_id = 'chl-005' AND user_id <> $1",
-    )
-    .bind(MEHDI)
-    .fetch_one(&pool)
-    .await
-    .unwrap();
-    assert_eq!(others, 0);
+    // Aucune ligne n'est créée ni modifiée pour quelqu'un d'autre.
+    assert_eq!(others(pool).await, before);
 }
 
 #[sqlx::test(migrations = "../../migrations")]
