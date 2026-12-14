@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { NavLink } from 'react-router'
 import { Alert } from '../components/Alert'
+import { AdminPrivacy, AdminTabs } from '../features/admin/AdminTabs'
 import { useAdminChallenges } from '../features/admin/api'
 import { ChallengeForm } from '../features/admin/ChallengeForm'
 import { CATEGORY_LABELS, STATUS_LABELS, formatTarget, shortDate, type Challenge } from '../features/admin/types'
@@ -37,23 +37,11 @@ export function AdminChallenges() {
     <section aria-labelledby="titre-page">
       <PageTitle>Administration PULSE</PageTitle>
 
-      <div className="admin-bar">
-        <nav aria-label="Sections de l'administration">
-          <ul className="tabs">
-            <li>
-              <NavLink to="/admin" end>
-                Défis
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/admin/contenus">Contenus (secondaire)</NavLink>
-            </li>
-          </ul>
-        </nav>
+      <AdminTabs>
         <button type="button" className="btn" onClick={() => open(null)}>
           + Créer un défi
         </button>
-      </div>
+      </AdminTabs>
 
       {notice && (
         <Alert ref={noticeRef} tone="info">
@@ -141,11 +129,7 @@ export function AdminChallenges() {
         </div>
       )}
 
-      {/* Bandeau permanent, sous le tableau comme UX p.10. */}
-      <p className="admin-privacy">
-        L'administration fonctionnelle ne donne aucun accès aux objectifs, préférences ou progressions
-        individuelles.
-      </p>
+      <AdminPrivacy />
     </section>
   )
 }

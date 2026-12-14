@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router'
 import { BareLayout, Layout } from './layout/Layout'
 import { AccessDenied } from './pages/AccessDenied'
 import { AdminChallenges } from './pages/AdminChallenges'
+import { AdminContents } from './pages/AdminContents'
 import { LoginPage } from './pages/LoginPage'
 import { NotFound } from './pages/NotFound'
 import { Placeholder } from './pages/Placeholder'
@@ -27,7 +28,7 @@ export function App() {
           <Route element={<RequireSession role="FUNCTIONAL_ADMIN" />}>
             <Route element={<Layout variant="admin" />}>
               <Route path="/admin" element={<AdminChallenges />} />
-              <Route path="/admin/contenus" element={<Placeholder title="Contenus" ticket="F6-R08" />} />
+              <Route path="/admin/contenus" element={<AdminContents />} />
               <Route path="/admin/*" element={<NotFound />} />
             </Route>
           </Route>
