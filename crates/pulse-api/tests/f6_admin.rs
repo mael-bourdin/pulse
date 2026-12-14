@@ -372,9 +372,19 @@ async fn f6_r08_contenus_refus(pool: PgPool) {
     seed::reset(&pool).await.unwrap();
     let app = pulse(pool.clone()).await;
 
-    let (status, error) = send(&app, Some(ALEX), "GET", CONTENTS, None).await;
-    assert_eq!(status, StatusCode::FORBIDDEN);
-    assert_eq!(error["code"], "FORBIDDEN");
+    // USER refusé en lecture comme en écriture, et rien n'est écrit (F6-R01).
+    let before = pulse_api::content::list(&pool).await.unwrap();
+    let put = format!("{CONTENTS}/cnt-001");
+    for (method, path, payload) in [
+        ("GET", CONTENTS, None),
+        ("POST", CONTENTS, Some(content("PUBLISHED"))),
+        ("PUT", put.as_str(), Some(content("DRAFT"))),
+    ] {
+        let (status, error) = send(&app, Some(ALEX), method, path, payload).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{method} {path}");
+        assert_eq!(error["code"], "FORBIDDEN");
+    }
+    assert_eq!(pulse_api::content::list(&pool).await.unwrap(), before);
 
     let mut empty = content("DRAFT");
     empty["title"] = json!("  ");
