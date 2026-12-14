@@ -110,6 +110,10 @@ a { color: var(--c-accent); }
 .card--link:hover strong { text-decoration: underline; }
 .card--link[aria-current] { border-color: var(--c-accent); box-shadow: inset 6px 0 0 var(--c-accent); }
 .badge { display: inline-block; padding: 0 0.6rem; border: 1px solid currentColor; border-radius: 999px; font-weight: 600; }
+/* Couleurs de statut de HAC-UX-001 p.8, toujours avec leur libellé ; contrastes d'au moins 7:1 (ADR-39). */
+.badge--open { background: #f0f9f7; color: #0b5e57; }
+.badge--upcoming { background: #fff1cc; color: #5c3d00; }
+.badge--closed { background: #ebeef1; color: #363c42; }
 .participation { border-top: 1px solid var(--c-line); margin-top: var(--space); }
 .participation progress { width: 100%; height: 0.75rem; accent-color: var(--c-accent); }
 .button { min-height: var(--target); padding: 0 1.25rem; margin: 0 0.5rem 0.5rem 0; border: 2px solid var(--c-accent); border-radius: var(--radius); background: var(--c-accent); color: var(--c-surface); font: inherit; font-weight: 600; cursor: pointer; }

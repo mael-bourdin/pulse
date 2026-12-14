@@ -63,7 +63,7 @@ export function Challenges() {
                 >
                   <strong>{challenge.title}</strong>
                   <span>{CATEGORY_LABELS[challenge.category]}</span>
-                  <span className="badge">{STATUS_LABELS[challenge.status]}</span>
+                  <span className={`badge badge--${challenge.status.toLowerCase()}`}>{STATUS_LABELS[challenge.status]}</span>
                   {challenge.myParticipation?.status === 'ACTIVE' && <span>Vous participez</span>}
                 </Link>
               </li>

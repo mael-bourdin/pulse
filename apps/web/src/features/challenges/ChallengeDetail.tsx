@@ -18,7 +18,10 @@ export function ChallengeDetail({ challenge }: { challenge: ChallengeView }) {
   const action = useMutation({
     mutationFn: (verb: 'join' | 'leave') =>
       api<ChallengeView>(`/me/challenges/${encodeURIComponent(challenge.challengeId)}/${verb}`, 'POST'),
-    onSuccess: () => setConfirming(false),
+    onSuccess: () => {
+      setConfirming(false)
+      setCancelled(false)
+    },
     // Après un refus (409) aussi : l'état affiché n'est plus à jour. La progression en dépend.
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['me'] }),
   })
@@ -35,7 +38,7 @@ export function ChallengeDetail({ challenge }: { challenge: ChallengeView }) {
     <article className="card" aria-labelledby="titre-detail">
       <h2 id="titre-detail">{challenge.title}</h2>
       <p>
-        <span className="badge">{STATUS_LABELS[challenge.status]}</span>
+        <span className={`badge badge--${challenge.status.toLowerCase()}`}>{STATUS_LABELS[challenge.status]}</span>
       </p>
       <p>
         Objectif : {formatNumber(challenge.targetValue)} {challenge.unit}
@@ -78,6 +81,7 @@ export function ChallengeDetail({ challenge }: { challenge: ChallengeView }) {
           type="button"
           className="button button--secondary"
           autoFocus={cancelled}
+          disabled={action.isPending}
           onClick={() => setConfirming(true)}
         >
           Quitter le défi
@@ -98,6 +102,7 @@ export function ChallengeDetail({ challenge }: { challenge: ChallengeView }) {
             type="button"
             className="button button--secondary"
             autoFocus
+            disabled={action.isPending}
             onClick={() => {
               setCancelled(true)
               setConfirming(false)
