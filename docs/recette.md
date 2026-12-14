@@ -73,6 +73,7 @@ Le détail, critère par critère, est dans [spec/traceability.md](../spec/trace
 | A4 | Trois vulnérabilités publiées dans `serde_json` 1.0.154 | Non bloquante | Passage en 1.0.157 (#128) | Corrigée |
 | A5 | Page blanche juste après la connexion d'Alex, une fois #117 et #123 réunies : le tableau de bord remplace la session en cache par une donnée d'une autre forme | Critique (bloque REC-01) | Lire la session avec `useSession` dans `Dashboard.tsx` (#123), vérifié en local | À corriger |
 | A6 | Modification d'un défi impossible : l'écran envoie `challengeId` dans le corps, l'API le refuse (400) et aucun message ne s'affiche | Critique (§12, condition 8, bloque REC-13) | Retirer `challengeId` du corps dans `ChallengeForm.tsx` (#142), vérifié en local | À corriger |
+| A7 | À 320 px, le bouton « Se déconnecter » sort de l'en-tête de 13 px sur `/admin` | Non bloquante | `flex-wrap: wrap` sur `.user-menu` (#117), vérifié en local, test dans `e2e/a11y` | À corriger |
 
 ## 5. Écarts restants
 
