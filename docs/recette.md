@@ -22,7 +22,7 @@ Résultats possibles : **OK**, **KO** (avec l'anomalie liée) ou **Partiel** (l'
 | REC-01 connexion | Se connecter en tant qu'Alex | Arrivée sur « Mon espace », nom d'Alex affiché | | | | |
 | REC-02 mauvais identifiants | Mauvais mot de passe avec l'adresse d'Alex, puis avec une adresse inconnue | Même message dans les deux cas, rien n'indique si le compte existe | | | | |
 | REC-03 compte désactivé | Se connecter en tant que Thomas Roy | Connexion refusée, message sur le compte désactivé | | | | |
-| REC-04 service indisponible | Rendre le simulateur indisponible (503), se connecter, puis recharger une session ouverte. Rétablir ensuite le simulateur et vérifier qu'une connexion passe avant REC-05 | Message d'indisponibilité, session conservée, l'application ne plante pas | | | | |
+| REC-04 service indisponible | Ouvrir une session, puis rendre le simulateur indisponible (503). Recharger la page, puis tenter une connexion depuis une fenêtre privée. Rétablir ensuite le simulateur et vérifier qu'une connexion passe avant REC-05 | Message d'indisponibilité, session conservée, l'application ne plante pas | | | | |
 | REC-05 vérification de session | Se connecter, recharger la page, lire le journal de `pulse-api` | Identité d'Alex retrouvée ; ligne `GET /api/v1/auth/me` en 200, sans jeton | | | | |
 | REC-06 préférences | Alex ouvre ses préférences, change le thème et la fréquence, recharge | Valeurs de pref-001 au départ, nouvelles valeurs après rechargement | | | | |
 | REC-07 objectif | Alex crée un objectif, met à jour sa progression, le suspend, le réactive, le clôture | L'objectif est dans la liste, chaque état est affiché, un objectif clôturé n'est plus modifiable | | | | |
@@ -56,8 +56,8 @@ Le détail, critère par critère, est dans [spec/traceability.md](../spec/trace
 | 2 | Écrans sans logique | REC-06 à REC-10, rechargement compris | |
 | 3 | Simulateur absent ou hors contrat | Tests de contrat du simulateur, REC-01 à REC-05 | |
 | 4 | Un USER accède à l'administration | REC-12 | |
-| 5 | PULSE lit les données du simulateur sans passer par l'API | `make lint` contrôle la dépendance entre les crates ; `grep -rnE 'auth[-_]simulator\|users\.json' crates/pulse-api crates/pulse-domain` ne montre aucune lecture des données du simulateur | |
-| 6 | Mot de passe ou donnée sensible exposé | Après REC-01 à REC-05 : réponses de l'API (onglet Réseau), écrans et journaux de `staging` relus, aucun mot de passe ; le jeton n'apparaît que dans le cookie httpOnly | |
+| 5 | PULSE lit les données du simulateur sans passer par l'API | `make lint` contrôle la dépendance entre les crates ; `grep -rn -e 'auth[-_]simulator' -e 'users.json' crates/pulse-api crates/pulse-domain` ne montre aucune lecture des données du simulateur | |
+| 6 | Mot de passe ou donnée sensible exposé | Après REC-01 à REC-13 : réponses de l'API (onglet Réseau), écrans et journaux de `staging` relus. Aucun mot de passe, aucune donnée individuelle d'un autre salarié, y compris côté admin ; le jeton n'apparaît que dans le cookie httpOnly. Rejouer A1 : changer d'utilisateur dans le même onglet après une session expirée, les préférences du premier ne sont ni affichées ni enregistrées pour le second | |
 | 7 | Fonctionnalité non démontrable | REC-01 à REC-13 | |
 | 8 | Défis non administrables | REC-13 | |
 | 9 | Une erreur d'authentification casse l'application | REC-04 | |
