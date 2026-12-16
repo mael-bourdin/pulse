@@ -72,14 +72,14 @@ export function ChallengeDetail({ challenge }: { challenge: ChallengeView }) {
       {challenge.status === 'CLOSED' && <p>Ce défi est terminé : il n'est plus possible de le rejoindre.</p>}
 
       {challenge.canJoin && (
-        <button type="button" className="button" disabled={action.isPending} onClick={() => action.mutate('join')}>
+        <button type="button" className="btn" disabled={action.isPending} onClick={() => action.mutate('join')}>
           {participation?.status === 'LEFT' ? 'Rejoindre à nouveau' : 'Rejoindre le défi'}
         </button>
       )}
       {active && !confirming && (
         <button
           type="button"
-          className="button button--secondary"
+          className="btn btn--secondary"
           autoFocus={cancelled}
           disabled={action.isPending}
           onClick={() => setConfirming(true)}
@@ -90,26 +90,23 @@ export function ChallengeDetail({ challenge }: { challenge: ChallengeView }) {
       {active && confirming && (
         <div className="confirm">
           <p>Quitter ce défi ? Vous pourrez le rejoindre à nouveau tant qu'il est ouvert.</p>
-          <button
-            type="button"
-            className="button"
-            disabled={action.isPending}
-            onClick={() => action.mutate('leave')}
-          >
-            Oui, quitter
-          </button>
-          <button
-            type="button"
-            className="button button--secondary"
-            autoFocus
-            disabled={action.isPending}
-            onClick={() => {
-              setCancelled(true)
-              setConfirming(false)
-            }}
-          >
-            Annuler
-          </button>
+          <div className="actions">
+            <button type="button" className="btn" disabled={action.isPending} onClick={() => action.mutate('leave')}>
+              Oui, quitter
+            </button>
+            <button
+              type="button"
+              className="btn btn--secondary"
+              autoFocus
+              disabled={action.isPending}
+              onClick={() => {
+                setCancelled(true)
+                setConfirming(false)
+              }}
+            >
+              Annuler
+            </button>
+          </div>
         </div>
       )}
 

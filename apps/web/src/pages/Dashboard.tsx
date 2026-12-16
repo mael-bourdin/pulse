@@ -53,7 +53,7 @@ export function Dashboard() {
           <p>{failure.message}</p>
           <button
             type="button"
-            className="button button--secondary"
+            className="btn btn--secondary"
             onClick={() => {
               void progress.refetch()
               void preferences.refetch()

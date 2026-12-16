@@ -84,7 +84,7 @@ Une variable scellée n'est plus lisible, ni dans l'interface, ni par `railway r
 ### Données et 503
 
 - **Remise à zéro** : `make seed-remote` lance `pulse-api seed --reset` depuis le poste, avec la chaîne de connexion Neon lue dans `.env.production` (ignoré par Git, copié depuis la console Neon). Tous les membres de l'organisation Neon peuvent le faire. Le seed n'est **jamais** lancé par un déploiement. Pas de sauvegarde : restaurer, c'est relancer le seed (ADR-32).
-- **503 en ligne** : le simulateur n'est pas public, et `railway run` s'exécute sur le poste local. `make auth-down-remote` passe donc par `railway ssh --service auth-simulator`, puis appelle `POST /__control/availability` sur `localhost`. L'effet est immédiat. En secours : variable `AUTH_SIM_UNAVAILABLE=true`, qui redéploie le service en environ 20 s.
+- **503 en ligne** : le simulateur n'est pas public, et `railway run` s'exécute sur le poste local. `make auth-down-remote ENV=production` (ou `ENV=staging`) passe donc par `railway ssh --service auth-simulator`, puis appelle `POST /__control/availability` sur `localhost`. L'effet est immédiat. En secours : variable `AUTH_SIM_UNAVAILABLE=true`, qui redéploie le service en environ 20 s.
 
 ### Plan et coût
 
@@ -107,7 +107,7 @@ Exclus : Render pour la base (PostgreSQL gratuit supprimé au bout de 30 jours),
 1. Mael installe l'application GitHub de Railway sur `mael-bourdin/pulse` (seul le propriétaire du dépôt peut le faire) et accepte ses permissions.
 2. Création de l'organisation Neon `pulse` et du projet `pulse-production` en PostgreSQL 16 ; les quatre membres sont invités.
 3. Dès que le socle Rust est dans `main` : créer `auth-simulator` puis `pulse-api` depuis le dépôt, branche `main`, avec les variables, chemins surveillés, pré-déploiement, healthcheck, « Wait for CI » et le domaine public de `pulse-api`. Avant, il n'y a rien d'utile à déployer.
-4. Seed, puis vérifier : `/health`, connexion d'Alex, un 401, le 503 avec `make auth-down-remote`. Noter l'URL dans le README.
+4. Seed, puis vérifier : `/health`, connexion d'Alex, un 401, le 503 avec `make auth-down-remote ENV=production`. Noter l'URL dans le README.
 
 ## App desktop Tauri
 

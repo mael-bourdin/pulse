@@ -134,13 +134,13 @@ Détail : `docs/recette.md` (L6).
 
 | Fonctionnalité | État | Écart avec la spec |
 |---|---|---|
-| F1 Authentification | À COMPLÉTER | |
-| F2 Préférences | À COMPLÉTER | |
-| F3 Objectifs | À COMPLÉTER | |
-| F4 Défis | À COMPLÉTER | |
-| F5 Progression | À COMPLÉTER | |
-| F6 Administration | À COMPLÉTER | |
-| Contenus (SHOULD), desktop, AAA (bonus) | À COMPLÉTER | |
+| F1 Authentification | Livré | Déconnexion : cookie effacé, le jeton expire seul (contrat sans révocation) |
+| F2 Préférences | Livré | « Participation aux défis » enregistrée, sans effet en V1 |
+| F3 Objectifs | Livré | – |
+| F4 Défis | Livré | Progression d'un défi en lecture seule, comme prévu |
+| F5 Progression | Livré | – |
+| F6 Administration | Livré | – |
+| Contenus (SHOULD), desktop, AAA (bonus) | Livrés, AAA en partie | Desktop : macOS seulement. AAA : contraste 7:1 et cibles de 44 px |
 
 ---
 
@@ -148,9 +148,9 @@ Détail : `docs/recette.md` (L6).
 
 | Difficulté | Effet | Réponse de l'équipe |
 |---|---|---|
-| Rust nouveau pour l'équipe | À COMPLÉTER | À COMPLÉTER |
-| Dépendances entre tickets (socle, session) | À COMPLÉTER | À COMPLÉTER |
-| À COMPLÉTER | | |
+| Rust nouveau pour l'équipe | Compilation lente, installation longue sous Windows ; en échange, le compilateur refuse les cas oubliés | Règles métier isolées et testées sans base ; `fmt` et `clippy` bloquants en CI |
+| Dépendances entre tickets (socle, session) | Toutes les routes attendaient la session ; aucune PR fusionnée du 5 au 12 décembre | PR empilées, puis réunies dans une seule branche (#154) |
+| Défauts visibles seulement à l'assemblage | Page blanche après la connexion (A5), alors que chaque PR passait seule | E2E REC-01 à REC-13 sur la branche réunie |
 
 ---
 
@@ -190,8 +190,8 @@ Détail : `docs/recette.md` (L6).
 
 ## Conclusion
 
-- À COMPLÉTER : ce que la V1 démontre
-- À COMPLÉTER : la première décision attendue de HealthAI Coach
+- La V1 montre un parcours salarié et un parcours administrateur complets, **sans modifier** le SI existant : seul un contrat HTTP les relie
+- Première décision attendue : qui maintient PULSE, et donc Rust ou Java pour la V2
 
 **Questions ?**
 

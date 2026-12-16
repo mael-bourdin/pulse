@@ -21,6 +21,17 @@ test('REC-08 — Alex rejoint chl-005, puis le quitte', async ({ page }) => {
   await expect(page.getByText('Statut : Quittée')).toBeVisible()
 })
 
+test('ACC-CHAL-02 — chaque défi porte son statut en toutes lettres', async ({ page }) => {
+  await login(page, ALEX)
+  await page.goto('/defis')
+  const challenges = page.getByRole('list', { name: 'Liste des défis' }).getByRole('listitem')
+  await expect(challenges).toHaveCount(6)
+  for (const [status, count] of [['Ouvert', 3], ['À venir', 2], ['Terminé', 1]] as const) {
+    const label = page.getByText(status, { exact: true })
+    await expect(challenges.filter({ has: label })).toHaveCount(count)
+  }
+})
+
 test("REC-09 — chl-004 terminé, refusé à l'écran et par l'API", async ({ page }) => {
   const reason = "Ce défi est terminé : il n'est plus possible de le rejoindre."
   await login(page, ALEX)
