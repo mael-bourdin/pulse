@@ -118,11 +118,11 @@ Point ouvert : rôles ou statuts inconnus renvoyés par le service réel.
 
 | Indicateur | Résultat |
 |---|---|
-| Scénarios REC-01 à REC-13 réussis | À COMPLÉTER / 13 |
-| Anomalies critiques ouvertes | À COMPLÉTER |
-| Anomalies connues, non bloquantes | À COMPLÉTER |
-| Accessibilité AA (axe, clavier, VoiceOver, zoom 200 %) | À COMPLÉTER |
-| Écran de 390 px sans défilement horizontal | À COMPLÉTER |
+| Scénarios REC-01 à REC-13 réussis | 13 / 13, en ligne le 16/12 |
+| Anomalies critiques ouvertes | 0 (4 trouvées, 4 corrigées) |
+| Anomalies connues, non bloquantes | 0 ouverte (5 trouvées, 5 corrigées) |
+| Accessibilité AA (axe, clavier, VoiceOver, zoom 200 %) | axe et clavier : OK (E2E) ; VoiceOver et zoom à la main : À COMPLÉTER |
+| Écran de 390 px sans défilement horizontal | OK sur les 8 écrans |
 
 Détail : `docs/recette.md` (L6).
 
