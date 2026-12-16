@@ -1,10 +1,17 @@
 //! Serveur PULSE : API `/api/v1` et site React compilé, sur la même origine (spec/architecture.md).
 
+pub mod admin;
 pub mod auth_client;
 pub mod challenges;
+pub mod client_ip;
 pub mod config;
+pub mod content;
 pub mod error;
+pub mod goals;
+pub mod preferences;
+pub mod progress;
 pub mod seed;
+pub mod session;
 pub mod today;
 
 use std::sync::Arc;
@@ -12,6 +19,7 @@ use std::time::Duration;
 
 use axum::extract::{DefaultBodyLimit, MatchedPath, Request, State};
 use axum::http::{HeaderName, HeaderValue, StatusCode, header};
+use axum::middleware::from_fn_with_state;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
@@ -28,8 +36,10 @@ use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::trace::TraceLayer;
 use tracing::Span;
 
+use crate::auth_client::{AuthClient, Role};
 use crate::config::Config;
 use crate::error::{AppError, ErrorCode};
+use crate::session::require_role;
 
 /// Taille maximale d'un corps de requête (spec/security.md → Entrées malveillantes).
 pub const BODY_LIMIT: usize = 16 * 1024;
@@ -46,6 +56,23 @@ pub struct AppState {
     /// Date du jour, en `Europe/Paris` en production ; date fixe dans les tests
     /// (spec/architecture.md → Dates). Les routes la passent au domaine.
     pub today: fn() -> NaiveDate,
+    /// Seul accès au service d'auth (F1-R20).
+    pub auth: AuthClient,
+}
+
+impl AppState {
+    pub fn new(pool: PgPool, config: Config, today: fn() -> NaiveDate) -> Result<Self, String> {
+        let auth = AuthClient::new(
+            &config.auth_service_url,
+            Duration::from_millis(config.auth_timeout_ms),
+        )?;
+        Ok(Self {
+            pool,
+            config: Arc::new(config),
+            today,
+            auth,
+        })
+    }
 }
 
 /// Pool sqlx : aucune connexion gardée au repos, pour que Railway et Neon puissent
@@ -67,7 +94,7 @@ pub fn app(state: AppState) -> Router {
     let cookie_secure = state.config.cookie_secure;
     let routes = Router::new()
         .route("/health", get(health))
-        .nest("/api/v1", api())
+        .nest("/api/v1", api(&state))
         .method_not_allowed_fallback(|| async { AppError::MethodNotAllowed })
         .fallback(move |request: Request| site_or_api_not_found(site.clone(), request))
         .with_state(state);
@@ -129,10 +156,36 @@ async fn site_or_api_not_found(site: ServeDir<ServeFile>, request: Request) -> R
 }
 
 /// Routes `/api/v1`. Les fonctionnalités F1 à F6 s'y ajoutent.
-fn api() -> Router<AppState> {
+fn api(state: &AppState) -> Router<AppState> {
     Router::new()
+        .nest("/me", me(state))
+        .merge(session::routes(state))
+        .nest("/admin", admin(state))
         .method_not_allowed_fallback(|| async { AppError::MethodNotAllowed })
         .fallback(|| async { AppError::NotFound })
+}
+
+fn me(state: &AppState) -> Router<AppState> {
+    Router::new()
+        .merge(challenges::routes())
+        .merge(preferences::routes())
+        .merge(progress::routes())
+        .merge(goals::routes())
+        .route_layer(from_fn_with_state(
+            (state.clone(), Role::User),
+            require_role,
+        ))
+}
+
+/// `/admin/*` : FUNCTIONAL_ADMIN seulement, un USER reçoit 403 (F6-R01). La couche est
+/// posée après toutes les routes du groupe (voir `session`).
+fn admin(state: &AppState) -> Router<AppState> {
+    admin::routes()
+        .merge(content::routes())
+        .route_layer(from_fn_with_state(
+            (state.clone(), Role::FunctionalAdmin),
+            session::require_role,
+        ))
 }
 
 /// `GET /health` : vérifie la base, n'appelle jamais le service d'auth (spec/hosting.md).

@@ -8,18 +8,24 @@ export
 
 DB_NAME ?= pulse
 
-.PHONY: help setup db migrate seed api test fmt lint deny web secrets check
+.PHONY: help setup db migrate seed seed-remote api dev auth-down auth-up auth-down-remote auth-up-remote desktop test e2e fmt lint deny web secrets check
 
 help: ## Affiche cette aide
-	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
+	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-17s %s\n", $$1, $$2}'
 
 setup: ## Prépare le poste : .env, hook Git, base locale
 	@test -f .env || { cp .env.example .env; echo ".env créé depuis .env.example"; }
 	@git config core.hooksPath .githooks
 	@command -v cargo >/dev/null || { echo "Rust manquant : installer rustup (spec/hosting.md)"; exit 1; }
 	@command -v psql >/dev/null || { echo "PostgreSQL manquant (Postgres.app ou brew install postgresql@16)"; exit 1; }
+	@command -v pnpm >/dev/null || { echo "pnpm manquant : corepack enable (ou npm i -g pnpm)"; exit 1; }
+	@# Jeton local de /__control (503 à la demande), propre à chaque poste (F1-R12).
+	@grep -q '^AUTH_SIM_CONTROL_TOKEN=.' .env || { \
+		sed -i.bak "s/^AUTH_SIM_CONTROL_TOKEN=.*/AUTH_SIM_CONTROL_TOKEN=$$(openssl rand -hex 16)/" .env && rm -f .env.bak; \
+		echo "Jeton de pilotage du simulateur ajouté à .env"; }
 	@$(MAKE) --no-print-directory db migrate
-	@echo "Poste prêt."
+	cd apps/web && pnpm install --frozen-lockfile
+	@echo "Poste prêt : make seed, puis make dev."
 
 db: ## Crée la base locale si elle n'existe pas
 	@psql -d postgres -Atc "SELECT 1 FROM pg_database WHERE datname = '$(DB_NAME)'" | grep -q 1 \
@@ -31,11 +37,66 @@ migrate: ## Applique les migrations SQL sur DATABASE_URL
 seed: migrate ## Efface les données et recharge HAC-DATA-001 (avant chaque démo)
 	cargo run --quiet -p pulse-api -- seed --reset
 
+seed-remote: ## Recharge HAC-DATA-001 sur la base en ligne (Neon, via .env.production), après confirmation
+	@test -f .env.production || { echo ".env.production manquant : y mettre DATABASE_URL, copiée depuis la console Neon (spec/hosting.md)."; exit 1; }
+	@set -a; . ./.env.production; set +a; \
+		test -n "$$DATABASE_URL" || { echo "DATABASE_URL vide dans .env.production."; exit 1; }; \
+		host=$${DATABASE_URL#*@}; host=$${host%%[/:?]*}; \
+		read -r -p "Effacer toutes les données PULSE de $$host et recharger le seed ? Taper « oui » : " answer; \
+		[ "$$answer" = oui ] || { echo "Abandon, rien n'a changé."; exit 1; }; \
+		cargo run --quiet -p pulse-api -- migrate && cargo run --quiet -p pulse-api -- seed --reset
+
 api: ## Lance pulse-api sur :8080 (API + site compilé)
 	cargo run -p pulse-api
 
+dev: ## Simulateur :8081, API :8080 et Vite :5173 (ouvrir http://localhost:5173), Ctrl+C arrête tout
+	cargo build -p auth-simulator -p pulse-api
+	@trap 'kill 0' INT TERM EXIT; \
+		cargo run --quiet -p auth-simulator & \
+		cargo run --quiet -p pulse-api & \
+		(cd apps/web && pnpm exec vite) & \
+		wait
+
+auth-down: ## Le simulateur local répond 503 (REC-04), sans redémarrer
+	@curl -fsS -X POST "http://localhost:$(AUTH_SIM_PORT)/__control/availability" \
+		-H "X-Control-Token: $(AUTH_SIM_CONTROL_TOKEN)" -H 'Content-Type: application/json' \
+		-d '{"available":false}' >/dev/null && echo "Simulateur indisponible (503)."
+
+auth-up: ## Rétablit le simulateur local
+	@curl -fsS -X POST "http://localhost:$(AUTH_SIM_PORT)/__control/availability" \
+		-H "X-Control-Token: $(AUTH_SIM_CONTROL_TOKEN)" -H 'Content-Type: application/json' \
+		-d '{"available":true}' >/dev/null && echo "Simulateur disponible."
+
+# En ligne, le simulateur n'est joignable que sur le réseau privé de Railway : la commande
+# s'exécute dans son conteneur (railway ssh), avec son port et son jeton (spec/hosting.md).
+# RAILWAY_ENV choisit l'environnement Railway visé (`make auth-down-remote RAILWAY_ENV=staging`).
+RAILWAY_ENV ?= production
+REMOTE_AVAILABILITY = railway ssh --service auth-simulator --environment $(RAILWAY_ENV) -- sh -c \
+	'curl -fsS -X POST "http://localhost:$${AUTH_SIM_PORT:-8081}/__control/availability" \
+	-H "X-Control-Token: $$AUTH_SIM_CONTROL_TOKEN" -H "Content-Type: application/json" \
+	-d "{\"available\":$(1)}" >/dev/null'
+
+auth-down-remote: ## Le simulateur en ligne répond 503 (REC-04), sans redéployer (CLI railway connectée)
+	@command -v railway >/dev/null || { echo "CLI Railway manquante : brew install railway, puis railway login et railway link."; exit 1; }
+	@$(call REMOTE_AVAILABILITY,false) && echo "Simulateur en ligne indisponible (503)." \
+		|| { echo "Échec. Secours : AUTH_SIM_UNAVAILABLE=true sur le service (redéploiement en 20 s environ)."; exit 1; }
+
+auth-up-remote: ## Rétablit le simulateur en ligne
+	@command -v railway >/dev/null || { echo "CLI Railway manquante : brew install railway, puis railway login et railway link."; exit 1; }
+	@$(call REMOTE_AVAILABILITY,true) && echo "Simulateur en ligne disponible." \
+		|| { echo "Échec. Secours : retirer AUTH_SIM_UNAVAILABLE du service."; exit 1; }
+
+desktop: ## App Tauri (macOS) qui charge PULSE_URL, http://localhost:5173 par défaut (lancer make dev avant)
+	@[ "$$(uname)" = Darwin ] || { echo "L'app desktop ne se construit que sur macOS (spec/hosting.md)."; exit 1; }
+	cd apps/desktop/src-tauri && cargo run --quiet
+
 test: ## Tests unitaires, de contrat et d'intégration (PostgreSQL local requis)
 	cargo test --workspace
+
+e2e: ## Compile, lance la stack sur :18080 et :18081, puis Playwright (base pulse_e2e, créée au besoin)
+	cd apps/web && pnpm install --frozen-lockfile && pnpm exec playwright install chromium webkit && pnpm run build
+	cargo build -p pulse-api -p auth-simulator
+	cd apps/web && pnpm exec playwright test --config ../../e2e/playwright.config.ts
 
 fmt: ## Formate le code Rust
 	cargo fmt --all

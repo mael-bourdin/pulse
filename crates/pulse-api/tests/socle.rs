@@ -1,7 +1,7 @@
 //! Socle de pulse-api (TECH-05) : santé, en-têtes, erreurs au format commun, site React.
 
 use std::path::PathBuf;
-use std::sync::{Arc, OnceLock};
+use std::sync::OnceLock;
 
 use axum::Router;
 use axum::body::Body;
@@ -46,11 +46,10 @@ fn test_app(pool: PgPool) -> Router {
         cookie_secure: false,
         commit: "abc1234".into(),
     };
-    app(AppState {
-        pool,
-        config: Arc::new(config),
-        today: || chrono::NaiveDate::from_ymd_opt(2026, 2, 15).unwrap(),
+    app(AppState::new(pool, config, || {
+        chrono::NaiveDate::from_ymd_opt(2026, 2, 15).unwrap()
     })
+    .unwrap())
 }
 
 async fn send(

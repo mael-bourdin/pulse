@@ -37,7 +37,7 @@ export function Challenges() {
       {query.isPending && <p role="status">Chargement des défis…</p>}
       {/* Avec des données déjà affichées, l'erreur d'une action est dite dans le détail : une seule alerte. */}
       {query.isError && !query.data && (
-        <div role="alert" className="alert">
+        <div role="alert" className="alert alert--error">
           <p>{query.error.message}</p>
           <button type="button" className="button button--secondary" onClick={() => void query.refetch()}>
             Réessayer

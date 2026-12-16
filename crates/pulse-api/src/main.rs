@@ -6,7 +6,6 @@
 
 use std::net::{Ipv6Addr, SocketAddr};
 use std::process::ExitCode;
-use std::sync::Arc;
 
 use pulse_api::config::Config;
 use pulse_api::{AppState, app, pool, seed};
@@ -54,15 +53,15 @@ async fn serve(config: Config) -> Result<(), String> {
         .await
         .map_err(|e| format!("Impossible d'écouter sur {address} : {e}"))?;
     tracing::info!(%address, "pulse-api démarré");
-    let state = AppState {
-        pool,
-        config: Arc::new(config),
-        today: pulse_api::today::paris_today,
-    };
-    axum::serve(listener, app(state))
-        .with_graceful_shutdown(shutdown_signal())
-        .await
-        .map_err(|e| format!("Serveur arrêté : {e}"))
+    let state = AppState::new(pool, config, pulse_api::today::paris_today)?;
+    // `ConnectInfo` : IP de la connexion, repli de la limite de connexion (F1-R30).
+    axum::serve(
+        listener,
+        app(state).into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .with_graceful_shutdown(shutdown_signal())
+    .await
+    .map_err(|e| format!("Serveur arrêté : {e}"))
 }
 
 /// Railway arrête l'ancienne version par SIGTERM, pas par Ctrl-C. SIGTERM n'existe
