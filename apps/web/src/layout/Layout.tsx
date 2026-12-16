@@ -1,10 +1,11 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useNavigate } from 'react-router'
+import { logout, useSession } from '../session/session'
 import { Shell } from './Shell'
 
-// Navigation de l'espace personnel (HAC-UX-001 p.5). Le nom de l'utilisateur et le bouton
-// « Se déconnecter » arrivent avec la session (F1-R40 à R43).
-const LINKS = [
+// Navigation de l'espace personnel (HAC-UX-001 p.5).
+const USER_LINKS = [
   { to: '/', label: 'Mon espace', end: true },
   { to: '/objectifs', label: 'Objectifs' },
   { to: '/defis', label: 'Défis' },
@@ -12,8 +13,24 @@ const LINKS = [
   { to: '/preferences', label: 'Préférences' },
 ]
 
-export function Layout() {
+/**
+ * Pages connectées (F1 → En-tête) : nom affiché et « Se déconnecter » ; en admin, le rôle
+ * aussi (UX p.10). Toujours rendu sous une garde de session.
+ */
+export function Layout({ variant = 'user' }: { variant?: 'user' | 'admin' }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const session = useSession()
+  const user = session.data?.status === 'ok' ? session.data.user : undefined
+  const links = variant === 'admin' ? [{ to: '/admin', label: 'Administration', end: true }] : USER_LINKS
+
+  async function signOut() {
+    setLeaving(true)
+    await logout(queryClient).catch(() => undefined)
+    void navigate('/connexion', { replace: true })
+  }
 
   const header = (
     <header className="topbar">
@@ -30,7 +47,7 @@ export function Layout() {
         </button>
         <nav id="menu-principal" aria-label="Menu principal" className={menuOpen ? 'nav nav--open' : 'nav'}>
           <ul>
-            {LINKS.map((link) => (
+            {links.map((link) => (
               <li key={link.to}>
                 <NavLink to={link.to} end={link.end} onClick={() => setMenuOpen(false)}>
                   {link.label}
@@ -39,6 +56,16 @@ export function Layout() {
             ))}
           </ul>
         </nav>
+        {user && (
+          <div className="user-menu">
+            <span className="user-menu__name">
+              {variant === 'admin' ? `${user.displayName} • ${user.role}` : user.displayName}
+            </span>
+            <button type="button" className="btn btn--on-header" onClick={() => void signOut()} disabled={leaving}>
+              Se déconnecter
+            </button>
+          </div>
+        )}
       </div>
     </header>
   )
@@ -50,7 +77,7 @@ export function Layout() {
   )
 }
 
-/** Pages hors espace personnel (connexion, accès refusé, admin provisoire) : même structure accessible, sans menu. */
+/** Pages hors session (connexion, accès refusé) : même structure accessible, sans menu. */
 export function BareLayout() {
   return (
     <Shell>
