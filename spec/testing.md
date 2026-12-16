@@ -44,7 +44,7 @@ Un test qui échoue une fois sur deux est un bug, pas du bruit. Pas de relance a
 - Chaque scénario passe sur trois projets : `chromium`, `webkit` (bureau) et `mobile` (WebKit, 390 px).
 - Les E2E tournent avec l'horloge réelle, pas une date fixe : tout objectif créé en E2E a une `endDate` future ou vide, sinon la création est refusée (F3-R02).
 - Si `staging` existe, la recette en ligne se fait dessus ; sur `production`, seulement une vérification rapide après chaque release.
-- En ligne, la recette est **manuelle**, avec captures : `make seed-remote` avant, et le 503 via `make auth-down-remote`.
+- En ligne, la recette est **manuelle**, avec captures : `make seed-remote ENV=staging` avant, et le 503 via `make auth-down-remote ENV=staging`.
 - Résultats consignés dans `docs/recette.md` : scénario, date, résultat, capture, anomalie liée.
 
 ## Anomalies

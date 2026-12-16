@@ -37,10 +37,11 @@ migrate: ## Applique les migrations SQL sur DATABASE_URL
 seed: migrate ## Efface les données et recharge HAC-DATA-001 (avant chaque démo)
 	cargo run --quiet -p pulse-api -- seed --reset
 
-seed-remote: ## Recharge HAC-DATA-001 sur la base en ligne (Neon, via .env.production), après confirmation
-	@test -f .env.production || { echo ".env.production manquant : y mettre DATABASE_URL, copiée depuis la console Neon (spec/hosting.md)."; exit 1; }
-	@set -a; . ./.env.production; set +a; \
-		test -n "$$DATABASE_URL" || { echo "DATABASE_URL vide dans .env.production."; exit 1; }; \
+seed-remote: ## Recharge HAC-DATA-001 sur la base en ligne, après confirmation (production, ou ENV=staging)
+	@file=.env.$(or $(ENV),production); \
+		test -f "$$file" || { echo "$$file manquant : y mettre DATABASE_URL, copiée depuis la console Neon (spec/hosting.md)."; exit 1; }; \
+		DATABASE_URL=$$(grep '^DATABASE_URL=' "$$file" | cut -d= -f2- | tr -d "\"'"); export DATABASE_URL; \
+		test -n "$$DATABASE_URL" || { echo "DATABASE_URL vide dans $$file."; exit 1; }; \
 		host=$${DATABASE_URL#*@}; host=$${host%%[/:?]*}; \
 		read -r -p "Effacer toutes les données PULSE de $$host et recharger le seed ? Taper « oui » : " answer; \
 		[ "$$answer" = oui ] || { echo "Abandon, rien n'a changé."; exit 1; }; \
@@ -69,20 +70,23 @@ auth-up: ## Rétablit le simulateur local
 
 # En ligne, le simulateur n'est joignable que sur le réseau privé de Railway : la commande
 # s'exécute dans son conteneur (railway ssh), avec son port et son jeton (spec/hosting.md).
-# RAILWAY_ENV choisit l'environnement Railway visé (`make auth-down-remote RAILWAY_ENV=staging`).
-RAILWAY_ENV ?= production
-REMOTE_AVAILABILITY = railway ssh --service auth-simulator --environment $(RAILWAY_ENV) -- sh -c \
-	'curl -fsS -X POST "http://localhost:$${AUTH_SIM_PORT:-8081}/__control/availability" \
-	-H "X-Control-Token: $$AUTH_SIM_CONTROL_TOKEN" -H "Content-Type: application/json" \
-	-d "{\"available\":$(1)}" >/dev/null'
+# ENV est obligatoire (`make auth-down-remote ENV=staging`). Pas RAILWAY_ENV : la CLI Railway la lit et refuse la session.
+# L'image Railway n'a pas curl : la requête passe par /dev/tcp de bash.
+REMOTE_AVAILABILITY = railway ssh --service auth-simulator --environment $(ENV) -- bash -c \
+	'body="{\"available\":$(1)}"; exec 3<>"/dev/tcp/localhost/$${AUTH_SIM_PORT:-8081}" || exit 1; \
+	printf "POST /__control/availability HTTP/1.1\r\nHost: localhost\r\nX-Control-Token: %s\r\nContent-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s" \
+	"$$AUTH_SIM_CONTROL_TOKEN" "$$(printf %s "$$body" | wc -c)" "$$body" >&3; \
+	read -r _ status _ <&3; [ "$$status" -ge 200 ] && [ "$$status" -lt 300 ]'
+REMOTE_READY = command -v railway >/dev/null || { echo "CLI Railway manquante : brew install railway, puis railway login, railway link et railway ssh keys add."; exit 1; }; \
+	[ -n "$(ENV)" ] || { echo "Préciser l'environnement : ENV=staging ou ENV=production."; exit 1; }
 
-auth-down-remote: ## Le simulateur en ligne répond 503 (REC-04), sans redéployer (CLI railway connectée)
-	@command -v railway >/dev/null || { echo "CLI Railway manquante : brew install railway, puis railway login et railway link."; exit 1; }
+auth-down-remote: ## Le simulateur en ligne répond 503 (REC-04), sans redéployer (ENV=staging ou production)
+	@$(REMOTE_READY)
 	@$(call REMOTE_AVAILABILITY,false) && echo "Simulateur en ligne indisponible (503)." \
 		|| { echo "Échec. Secours : AUTH_SIM_UNAVAILABLE=true sur le service (redéploiement en 20 s environ)."; exit 1; }
 
-auth-up-remote: ## Rétablit le simulateur en ligne
-	@command -v railway >/dev/null || { echo "CLI Railway manquante : brew install railway, puis railway login et railway link."; exit 1; }
+auth-up-remote: ## Rétablit le simulateur en ligne (ENV=staging ou production)
+	@$(REMOTE_READY)
 	@$(call REMOTE_AVAILABILITY,true) && echo "Simulateur en ligne disponible." \
 		|| { echo "Échec. Secours : retirer AUTH_SIM_UNAVAILABLE du service."; exit 1; }
 
