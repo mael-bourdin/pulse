@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "Fenêtre PULSE : aucune permission native, ni pour l'URL locale ni pour l'URL en ligne (spec/hosting.md).",
+  "windows": ["main"],
+  "permissions": []
+}

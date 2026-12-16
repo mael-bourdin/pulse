@@ -9,6 +9,7 @@ export
 DB_NAME ?= pulse
 
 .PHONY: help setup db migrate seed seed-remote api dev auth-down auth-up auth-down-remote auth-up-remote test e2e fmt lint deny web secrets check
+.PHONY: help setup db migrate seed seed-remote api dev auth-down auth-up auth-down-remote auth-up-remote desktop test fmt lint deny web secrets check
 
 help: ## Affiche cette aide
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-17s %s\n", $$1, $$2}'
@@ -85,6 +86,10 @@ auth-up-remote: ## Rétablit le simulateur en ligne
 	@command -v railway >/dev/null || { echo "CLI Railway manquante : brew install railway, puis railway login et railway link."; exit 1; }
 	@$(call REMOTE_AVAILABILITY,true) && echo "Simulateur en ligne disponible." \
 		|| { echo "Échec. Secours : retirer AUTH_SIM_UNAVAILABLE du service."; exit 1; }
+
+desktop: ## App Tauri (macOS) qui charge PULSE_URL, http://localhost:5173 par défaut (lancer make dev avant)
+	@[ "$$(uname)" = Darwin ] || { echo "L'app desktop ne se construit que sur macOS (spec/hosting.md)."; exit 1; }
+	cd apps/desktop/src-tauri && cargo run --quiet
 
 test: ## Tests unitaires, de contrat et d'intégration (PostgreSQL local requis)
 	cargo test --workspace
