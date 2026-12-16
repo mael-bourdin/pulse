@@ -163,6 +163,7 @@ fn api(state: &AppState) -> Router<AppState> {
 
 fn me(state: &AppState) -> Router<AppState> {
     Router::new()
+        .merge(challenges::routes())
         .merge(preferences::routes())
         .merge(goals::routes())
         .route_layer(from_fn_with_state(
