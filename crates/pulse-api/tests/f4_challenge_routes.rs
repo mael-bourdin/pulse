@@ -38,6 +38,35 @@ async fn acc_chal_01_liste_des_6_defis(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn acc_chal_02_statuts_distingues(pool: PgPool) {
+    let app = seeded_app(&pool).await;
+    let (status, body) = call(&app, ALEX, "GET", "").await;
+    assert_eq!(status, StatusCode::OK);
+    let statuses: Vec<_> = body
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| {
+            (
+                c["challengeId"].as_str().unwrap(),
+                c["status"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        statuses,
+        [
+            ("chl-001", "OPEN"),
+            ("chl-002", "OPEN"),
+            ("chl-003", "UPCOMING"),
+            ("chl-004", "CLOSED"),
+            ("chl-005", "OPEN"),
+            ("chl-006", "UPCOMING"),
+        ]
+    );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn acc_gen_07_defis_sans_session_ni_role(pool: PgPool) {
     let app = seeded_app(&pool).await;
     let (status, body) = send(&app, None, "GET", PATH, None).await;

@@ -81,7 +81,7 @@ goal-004 appartient à Samira, goal-006 à Chloé : ces cas se testent avec leur
 | Critère | Exigences | Niveau | Fichier | Statut |
 |---|---|---|---|---|
 | ACC-CHAL-01 | F4-R01 | I | `api/f4_challenges`, `api/f4_challenge_routes` | fait |
-| ACC-CHAL-02 | F4-R01, écran `/defis` | I + E2E | `api/f4_challenges`, `e2e/rec-09` | à faire |
+| ACC-CHAL-02 | F4-R01, écran `/defis` | I + E2E | `api/f4_challenge_routes`, `e2e/rec-08-10-defis-progression` | fait |
 | ACC-CHAL-03 | F4-R03, F4-R04 | I | `api/f4_challenges`, `api/f4_challenge_routes` | fait |
 | ACC-CHAL-04 | F4-R04 | I | `api/f4_challenge_routes`, `api/f4_challenges` (`acc_chal_04_…` : `userId` de la session, `f4_r04_identifiant_au_dela_de_999`) | fait |
 | ACC-CHAL-05 | F4-R06 | U + I | `dom/challenge`, `api/schema` (`acc_chal_05_une_seule_participation_active_en_base`), `api/f4_challenges`, `api/f4_challenge_routes` | fait |
