@@ -297,3 +297,10 @@ a { color: var(--c-accent); }
   .goals--panel { grid-template-columns: minmax(0, 1fr); }
   .goals--panel .goal-form { order: 0; }
 }
+/* Progression et tableau de bord (spec/features/F5-progression.md). */
+.tiles { list-style: none; margin: 0 0 var(--space); padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--space); }
+.tile-title { font-size: 1rem; margin: 0; color: var(--c-muted); }
+.tile-value { font-size: 1.25rem; font-weight: 700; margin: 0.5rem 0; }
+.tiles .muted { margin: 0.5rem 0; }
+.tile-link { display: inline-flex; align-items: center; min-height: var(--target); }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--space); align-items: start; }
