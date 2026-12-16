@@ -1,8 +1,37 @@
+use axum::extract::State;
+use axum::routing::get;
+use axum::{Json, Router};
 use pulse_domain::preferences::Preferences;
 use serde_json::Value;
 use sqlx::PgPool;
 
-use crate::error::AppError;
+use crate::AppState;
+use crate::error::{ApiJson, AppError};
+use crate::session::CurrentUser;
+
+pub fn routes() -> Router<AppState> {
+    Router::new().route("/preferences", get(read).put(save))
+}
+
+async fn read(
+    State(state): State<AppState>,
+    CurrentUser(user): CurrentUser,
+) -> Result<Json<Preferences>, AppError> {
+    find(&state.pool, &user.user_id)
+        .await?
+        .map(Json)
+        .ok_or(AppError::NotFound)
+}
+
+async fn save(
+    State(state): State<AppState>,
+    CurrentUser(user): CurrentUser,
+    ApiJson(preferences): ApiJson<Preferences>,
+) -> Result<Json<Preferences>, AppError> {
+    upsert(&state.pool, &user.user_id, &preferences)
+        .await
+        .map(Json)
+}
 
 const AS_JSON: &str = "jsonb_build_object(\
     'themePrioritaire', theme_prioritaire, \

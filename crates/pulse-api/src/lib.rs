@@ -15,6 +15,7 @@ use std::time::Duration;
 
 use axum::extract::{DefaultBodyLimit, MatchedPath, Request, State};
 use axum::http::{HeaderName, HeaderValue, StatusCode, header};
+use axum::middleware::from_fn_with_state;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
@@ -31,9 +32,10 @@ use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::trace::TraceLayer;
 use tracing::Span;
 
-use crate::auth_client::AuthClient;
+use crate::auth_client::{AuthClient, Role};
 use crate::config::Config;
 use crate::error::{AppError, ErrorCode};
+use crate::session::require_role;
 
 /// Taille maximale d'un corps de requête (spec/security.md → Entrées malveillantes).
 pub const BODY_LIMIT: usize = 16 * 1024;
@@ -152,9 +154,19 @@ async fn site_or_api_not_found(site: ServeDir<ServeFile>, request: Request) -> R
 /// Routes `/api/v1`. Les fonctionnalités F1 à F6 s'y ajoutent.
 fn api(state: &AppState) -> Router<AppState> {
     Router::new()
+        .nest("/me", me(state))
         .merge(session::routes(state))
         .method_not_allowed_fallback(|| async { AppError::MethodNotAllowed })
         .fallback(|| async { AppError::NotFound })
+}
+
+fn me(state: &AppState) -> Router<AppState> {
+    Router::new()
+        .merge(preferences::routes())
+        .route_layer(from_fn_with_state(
+            (state.clone(), Role::User),
+            require_role,
+        ))
 }
 
 /// `GET /health` : vérifie la base, n'appelle jamais le service d'auth (spec/hosting.md).

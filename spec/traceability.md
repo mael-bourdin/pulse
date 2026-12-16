@@ -53,12 +53,12 @@ Mettre le statut à jour dans la PR qui fait passer le test.
 
 | Critère | Exigences | Niveau | Fichier | Statut |
 |---|---|---|---|---|
-| ACC-PREF-01 | F2-R01 | I | `api/f2_preferences` | à faire |
-| ACC-PREF-02 | F2-R02 | I | `api/f2_preferences` | en cours (lecture en base faite) |
-| ACC-PREF-03 | F2-R03 | U + I | `dom/preferences`, `api/f2_preferences` | en cours (5 champs du domaine faits) |
-| ACC-PREF-04 | F2-R06 | I | `api/f2_preferences` | en cours (enregistrement en base fait) |
-| ACC-PREF-05 | F2-R04 | U + I | `dom/preferences`, `api/f2_preferences` | en cours (domaine fait) |
-| ACC-PREF-06 | F2-R01, F2-R05 | U + I | `dom/preferences`, `api/f2_preferences` | en cours (clé inconnue refusée par le domaine) |
+| ACC-PREF-01 | F2-R01 | I | `api/f2_preferences` | fait |
+| ACC-PREF-02 | F2-R02 | I | `api/f2_preferences` | fait |
+| ACC-PREF-03 | F2-R03 | U + I | `dom/preferences`, `api/f2_preferences` | fait |
+| ACC-PREF-04 | F2-R06 | I | `api/f2_preferences` | en cours (API faite, `e2e/rec-06` à faire) |
+| ACC-PREF-05 | F2-R04 | U + I | `dom/preferences`, `api/f2_preferences` | fait |
+| ACC-PREF-06 | F2-R01, F2-R05 | U + I | `dom/preferences`, `api/f2_preferences` | fait |
 
 ## F3 — Objectifs (ACC-GOAL)
 
