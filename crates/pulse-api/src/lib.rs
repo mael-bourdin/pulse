@@ -3,6 +3,7 @@
 pub mod auth_client;
 pub mod config;
 pub mod error;
+pub mod preferences;
 pub mod seed;
 pub mod session;
 pub mod today;
