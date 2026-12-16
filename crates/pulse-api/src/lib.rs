@@ -4,6 +4,7 @@ pub mod auth_client;
 pub mod config;
 pub mod error;
 pub mod seed;
+pub mod session;
 pub mod today;
 
 use std::sync::Arc;
@@ -27,6 +28,7 @@ use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::trace::TraceLayer;
 use tracing::Span;
 
+use crate::auth_client::AuthClient;
 use crate::config::Config;
 use crate::error::{AppError, ErrorCode};
 
@@ -45,6 +47,23 @@ pub struct AppState {
     /// Date du jour, en `Europe/Paris` en production ; date fixe dans les tests
     /// (spec/architecture.md → Dates). Les routes la passent au domaine.
     pub today: fn() -> NaiveDate,
+    /// Seul accès au service d'auth (F1-R20).
+    pub auth: AuthClient,
+}
+
+impl AppState {
+    pub fn new(pool: PgPool, config: Config, today: fn() -> NaiveDate) -> Result<Self, String> {
+        let auth = AuthClient::new(
+            &config.auth_service_url,
+            Duration::from_millis(config.auth_timeout_ms),
+        )?;
+        Ok(Self {
+            pool,
+            config: Arc::new(config),
+            today,
+            auth,
+        })
+    }
 }
 
 /// Pool sqlx : aucune connexion gardée au repos, pour que Railway et Neon puissent
