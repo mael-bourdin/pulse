@@ -15,13 +15,21 @@
 
 use axum::extract::{FromRequestParts, Request, State};
 use axum::http::request::Parts;
-use axum::http::{HeaderMap, HeaderValue, header};
+use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
+use axum::routing::post;
+use axum::{Json, Router};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use tower_governor::GovernorError;
+use tower_governor::GovernorLayer;
+use tower_governor::governor::GovernorConfigBuilder;
 
 use crate::AppState;
 use crate::auth_client::{Identity, Role};
-use crate::error::AppError;
+use crate::client_ip::ClientIp;
+use crate::error::{ApiJson, AppError};
 
 /// Nom du cookie qui porte le jeton opaque du service d'auth (F1-R24).
 pub const COOKIE: &str = "pulse_session";
@@ -67,6 +75,30 @@ pub fn clear_cookie(secure: bool) -> HeaderValue {
     .expect("en-tête Set-Cookie valide")
 }
 
+/// Vérifie la session de la requête (F1-R25, F1-R26). En cas d'échec, la réponse est prête :
+/// 401 sans appeler le service s'il n'y a pas de cookie ; sinon l'erreur de `/me`, avec le
+/// cookie effacé si la session est terminée côté service, conservé sur un 503.
+async fn authenticate(state: &AppState, headers: &HeaderMap) -> Result<Identity, Response> {
+    // Sans cookie : 401 sans appeler le service, donc jamais de 503 pour une première visite.
+    let Some(token) = session_token(headers) else {
+        return Err(AppError::Unauthenticated.into_response());
+    };
+    match state.auth.me(token).await {
+        Ok(identity) => {
+            tracing::Span::current().record("role", identity.role.as_str());
+            Ok(identity)
+        }
+        Err(error @ (AppError::SessionExpired | AppError::AccountDisabled)) => {
+            let mut response = error.into_response();
+            response
+                .headers_mut()
+                .insert(header::SET_COOKIE, clear_cookie(state.config.cookie_secure));
+            Err(response)
+        }
+        Err(error) => Err(error.into_response()),
+    }
+}
+
 /// Couche d'un groupe de routes : session valide **et** rôle attendu (`RequireRole<User>` sur
 /// `/me/*`, `RequireRole<Admin>` sur `/admin/*`). À poser avec `route_layer`, en dernier.
 pub async fn require_role(
@@ -74,26 +106,129 @@ pub async fn require_role(
     mut request: Request,
     next: Next,
 ) -> Response {
-    // Sans cookie : 401 sans appeler le service, donc jamais de 503 pour une première visite.
-    let Some(token) = session_token(request.headers()) else {
-        return AppError::Unauthenticated.into_response();
-    };
-    let identity = match state.auth.me(token).await {
+    let identity = match authenticate(&state, request.headers()).await {
         Ok(identity) => identity,
-        Err(error @ (AppError::SessionExpired | AppError::AccountDisabled)) => {
-            // Session terminée côté service : le cookie est effacé. Sur un 503, il est gardé.
-            let mut response = error.into_response();
-            response
-                .headers_mut()
-                .insert(header::SET_COOKIE, clear_cookie(state.config.cookie_secure));
-            return response;
-        }
-        Err(error) => return error.into_response(),
+        Err(response) => return response,
     };
-    tracing::Span::current().record("role", identity.role.as_str());
     if identity.role != role {
         return AppError::Forbidden.into_response();
     }
     request.extensions_mut().insert(CurrentUser(identity));
     next.run(request).await
+}
+
+// --- Connexion, session et déconnexion (F1-R21, F1-R24, F1-R27, F1-R30) ---
+
+/// `user` de `POST /session` et `GET /session` (endpoints.md → `SessionUser`).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SessionUser<'a> {
+    user_id: &'a str,
+    display_name: &'a str,
+    email: &'a str,
+    role: &'static str,
+}
+
+fn session_body(identity: &Identity) -> Json<Value> {
+    Json(json!({
+        "user": SessionUser {
+            user_id: &identity.user_id,
+            display_name: &identity.display_name,
+            email: &identity.email,
+            role: identity.role.as_str(),
+        }
+    }))
+}
+
+/// Cookie de session (F1-R24, ADR-10). `None` si le jeton ne peut pas figurer tel quel
+/// dans un cookie : la réponse du service est alors traitée comme invalide.
+fn session_cookie(token: &str, max_age: u64, secure: bool) -> Option<HeaderValue> {
+    let cookie_safe = |b: u8| b.is_ascii_graphic() && !matches!(b, b';' | b',' | b'"' | b'\\');
+    if !token.bytes().all(cookie_safe) {
+        return None;
+    }
+    let secure = if secure { "; Secure" } else { "" };
+    HeaderValue::from_str(&format!(
+        "{COOKIE}={token}; HttpOnly; SameSite=Strict; Path=/; Max-Age={max_age}{secure}"
+    ))
+    .ok()
+}
+
+/// Routes `/session`. La limite de débit ne compte que `POST` (F1-R30) : 5 essais par
+/// minute et par IP par défaut, jamais par adresse e-mail.
+pub fn routes(state: &AppState) -> Router<AppState> {
+    let per_minute = state.config.login_rate_limit_per_min.max(1);
+    let limit = GovernorConfigBuilder::default()
+        .key_extractor(ClientIp {
+            trust_proxy: state.config.trust_proxy,
+        })
+        .per_millisecond(60_000 / u64::from(per_minute))
+        .burst_size(per_minute)
+        .methods(vec![Method::POST])
+        .finish()
+        .expect("limite de connexion non nulle");
+    let limit = GovernorLayer::new(limit).error_handler(|error| match error {
+        GovernorError::TooManyRequests { .. } => AppError::TooManyAttempts.into_response(),
+        _ => AppError::Internal("IP du client introuvable pour la limite de connexion".into())
+            .into_response(),
+    });
+    Router::new()
+        .route("/session", post(login).get(current).delete(logout))
+        .route_layer(limit)
+}
+
+#[derive(Deserialize)]
+struct LoginBody {
+    email: String,
+    password: String,
+}
+
+/// `POST /api/v1/session`. Le service n'est appelé qu'une fois le corps validé (F1-R21) ;
+/// les clés supplémentaires sont tolérées, comme dans le contrat d'auth.
+async fn login(
+    State(state): State<AppState>,
+    body: Result<ApiJson<LoginBody>, AppError>,
+) -> Result<Response, AppError> {
+    let ApiJson(body) = body.map_err(|error| match error {
+        // 413 et 415 restent tels quels ; une erreur de décodage devient LOGIN_INVALID_REQUEST.
+        AppError::Validation(_) => AppError::LoginInvalidRequest,
+        other => other,
+    })?;
+    let email = body.email.trim();
+    let password_length = body.password.trim().chars().count();
+    if !(1..=254).contains(&email.chars().count()) || !(1..=200).contains(&password_length) {
+        return Err(AppError::LoginInvalidRequest);
+    }
+    let login = state.auth.login(email, &body.password).await?;
+    let cookie = session_cookie(
+        &login.access_token,
+        login.expires_in,
+        state.config.cookie_secure,
+    )
+    .ok_or_else(|| {
+        tracing::warn!("jeton du service d'auth inutilisable dans un cookie");
+        AppError::AuthUnavailable
+    })?;
+    tracing::Span::current().record("role", login.identity.role.as_str());
+    let mut response = session_body(&login.identity).into_response();
+    response.headers_mut().insert(header::SET_COOKIE, cookie);
+    Ok(response)
+}
+
+/// `GET /api/v1/session` : rétablit la session au chargement de l'interface (F1-R42).
+async fn current(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    match authenticate(&state, &headers).await {
+        Ok(identity) => session_body(&identity).into_response(),
+        Err(response) => response,
+    }
+}
+
+/// `DELETE /api/v1/session` : 204 et cookie effacé. Le contrat ne prévoit pas de révocation :
+/// le jeton expire de lui-même (F1-R27).
+async fn logout(State(state): State<AppState>) -> Response {
+    (
+        StatusCode::NO_CONTENT,
+        [(header::SET_COOKIE, clear_cookie(state.config.cookie_secure))],
+    )
+        .into_response()
 }

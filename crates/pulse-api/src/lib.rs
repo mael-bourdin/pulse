@@ -2,6 +2,7 @@
 
 pub mod auth_client;
 pub mod challenges;
+pub mod client_ip;
 pub mod config;
 pub mod error;
 pub mod preferences;
@@ -87,7 +88,7 @@ pub fn app(state: AppState) -> Router {
     let cookie_secure = state.config.cookie_secure;
     let routes = Router::new()
         .route("/health", get(health))
-        .nest("/api/v1", api())
+        .nest("/api/v1", api(&state))
         .method_not_allowed_fallback(|| async { AppError::MethodNotAllowed })
         .fallback(move |request: Request| site_or_api_not_found(site.clone(), request))
         .with_state(state);
@@ -149,8 +150,9 @@ async fn site_or_api_not_found(site: ServeDir<ServeFile>, request: Request) -> R
 }
 
 /// Routes `/api/v1`. Les fonctionnalités F1 à F6 s'y ajoutent.
-fn api() -> Router<AppState> {
+fn api(state: &AppState) -> Router<AppState> {
     Router::new()
+        .merge(session::routes(state))
         .method_not_allowed_fallback(|| async { AppError::MethodNotAllowed })
         .fallback(|| async { AppError::NotFound })
 }
