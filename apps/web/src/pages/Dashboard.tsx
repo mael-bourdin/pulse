@@ -6,6 +6,7 @@ import type { Category } from '../features/challenges/types'
 import { useProgress } from '../features/progress/api'
 import { count } from '../features/progress/format'
 import { PageTitle } from '../layout/PageTitle'
+import { useSession } from '../session/session'
 
 interface Preferences {
   themePrioritaire: Category
@@ -25,10 +26,7 @@ function preferencesText(preferences: Preferences): string {
 
 /** `/` : tableau de bord de l'espace personnel (UX p.5). */
 export function Dashboard() {
-  const session = useQuery({
-    queryKey: ['session'],
-    queryFn: () => api<{ user: { displayName: string } }>('/session'),
-  })
+  const session = useSession()
   const progress = useProgress()
   const preferences = useQuery({
     queryKey: ['me', 'preferences'],
@@ -38,7 +36,7 @@ export function Dashboard() {
   // Le titre attend la session : il ne change pas sous les yeux, ni sous le lecteur d'écran.
   if (session.isPending) return <p role="status">Chargement de votre espace…</p>
 
-  const firstName = session.data?.user.displayName.split(' ')[0]
+  const firstName = (session.data?.status === 'ok' ? session.data.user.displayName : undefined)?.split(' ')[0]
   // Un 404 signifie « aucune préférence enregistrée » (F2-R07), ce n'est pas une panne.
   const noPreferences = preferences.error instanceof ApiError && preferences.error.code === 'NOT_FOUND'
   const failure = progress.error ?? (noPreferences ? null : preferences.error)

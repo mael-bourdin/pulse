@@ -8,8 +8,7 @@ export
 
 DB_NAME ?= pulse
 
-.PHONY: help setup db migrate seed seed-remote api dev auth-down auth-up auth-down-remote auth-up-remote test e2e fmt lint deny web secrets check
-.PHONY: help setup db migrate seed seed-remote api dev auth-down auth-up auth-down-remote auth-up-remote desktop test fmt lint deny web secrets check
+.PHONY: help setup db migrate seed seed-remote api dev auth-down auth-up auth-down-remote auth-up-remote desktop test e2e fmt lint deny web secrets check
 
 help: ## Affiche cette aide
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-17s %s\n", $$1, $$2}'

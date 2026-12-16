@@ -4,7 +4,6 @@ pub mod admin;
 pub mod auth_client;
 pub mod challenges;
 pub mod client_ip;
-pub mod admin;
 pub mod config;
 pub mod content;
 pub mod error;
@@ -176,6 +175,8 @@ fn me(state: &AppState) -> Router<AppState> {
             (state.clone(), Role::User),
             require_role,
         ))
+}
+
 /// `/admin/*` : FUNCTIONAL_ADMIN seulement, un USER reçoit 403 (F6-R01). La couche est
 /// posée après toutes les routes du groupe (voir `session`).
 fn admin(state: &AppState) -> Router<AppState> {
