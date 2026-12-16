@@ -38,6 +38,8 @@ Ouvrir http://localhost:5173. Vite redirige `/api` vers l'API : même origine po
 | Commande | Effet |
 |---|---|
 | `make auth-down` / `make auth-up` | Le simulateur répond 503, puis revient, sans redémarrer (REC-04) |
+| `make seed-remote` | Recharge les données de la base en ligne, après confirmation (`.env.production`, jamais versionné) |
+| `make auth-down-remote` / `make auth-up-remote` | Le 503 sur la version en ligne, via `railway ssh` (CLI Railway connectée au projet) |
 | `make test` | Tests unitaires, de contrat et d'intégration (PostgreSQL local requis) |
 | `make check` | Miroir local de la CI : format, clippy, `cargo deny`, front, gitleaks, tests |
 | `make` | Liste de toutes les commandes |

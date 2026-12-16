@@ -8,10 +8,10 @@ export
 
 DB_NAME ?= pulse
 
-.PHONY: help setup db migrate seed api dev auth-down auth-up test e2e fmt lint deny web secrets check
+.PHONY: help setup db migrate seed seed-remote api dev auth-down auth-up auth-down-remote auth-up-remote test e2e fmt lint deny web secrets check
 
 help: ## Affiche cette aide
-	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
+	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-17s %s\n", $$1, $$2}'
 
 setup: ## Prépare le poste : .env, hook Git, base locale
 	@test -f .env || { cp .env.example .env; echo ".env créé depuis .env.example"; }
@@ -37,6 +37,15 @@ migrate: ## Applique les migrations SQL sur DATABASE_URL
 seed: migrate ## Efface les données et recharge HAC-DATA-001 (avant chaque démo)
 	cargo run --quiet -p pulse-api -- seed --reset
 
+seed-remote: ## Recharge HAC-DATA-001 sur la base en ligne (Neon, via .env.production), après confirmation
+	@test -f .env.production || { echo ".env.production manquant : y mettre DATABASE_URL, copiée depuis la console Neon (spec/hosting.md)."; exit 1; }
+	@set -a; . ./.env.production; set +a; \
+		test -n "$$DATABASE_URL" || { echo "DATABASE_URL vide dans .env.production."; exit 1; }; \
+		host=$${DATABASE_URL#*@}; host=$${host%%[/:?]*}; \
+		read -r -p "Effacer toutes les données PULSE de $$host et recharger le seed ? Taper « oui » : " answer; \
+		[ "$$answer" = oui ] || { echo "Abandon, rien n'a changé."; exit 1; }; \
+		cargo run --quiet -p pulse-api -- migrate && cargo run --quiet -p pulse-api -- seed --reset
+
 api: ## Lance pulse-api sur :8080 (API + site compilé)
 	cargo run -p pulse-api
 
@@ -57,6 +66,25 @@ auth-up: ## Rétablit le simulateur local
 	@curl -fsS -X POST "http://localhost:$(AUTH_SIM_PORT)/__control/availability" \
 		-H "X-Control-Token: $(AUTH_SIM_CONTROL_TOKEN)" -H 'Content-Type: application/json' \
 		-d '{"available":true}' >/dev/null && echo "Simulateur disponible."
+
+# En ligne, le simulateur n'est joignable que sur le réseau privé de Railway : la commande
+# s'exécute dans son conteneur (railway ssh), avec son port et son jeton (spec/hosting.md).
+# RAILWAY_ENV choisit l'environnement Railway visé (`make auth-down-remote RAILWAY_ENV=staging`).
+RAILWAY_ENV ?= production
+REMOTE_AVAILABILITY = railway ssh --service auth-simulator --environment $(RAILWAY_ENV) -- sh -c \
+	'curl -fsS -X POST "http://localhost:$${AUTH_SIM_PORT:-8081}/__control/availability" \
+	-H "X-Control-Token: $$AUTH_SIM_CONTROL_TOKEN" -H "Content-Type: application/json" \
+	-d "{\"available\":$(1)}" >/dev/null'
+
+auth-down-remote: ## Le simulateur en ligne répond 503 (REC-04), sans redéployer (CLI railway connectée)
+	@command -v railway >/dev/null || { echo "CLI Railway manquante : brew install railway, puis railway login et railway link."; exit 1; }
+	@$(call REMOTE_AVAILABILITY,false) && echo "Simulateur en ligne indisponible (503)." \
+		|| { echo "Échec. Secours : AUTH_SIM_UNAVAILABLE=true sur le service (redéploiement en 20 s environ)."; exit 1; }
+
+auth-up-remote: ## Rétablit le simulateur en ligne
+	@command -v railway >/dev/null || { echo "CLI Railway manquante : brew install railway, puis railway login et railway link."; exit 1; }
+	@$(call REMOTE_AVAILABILITY,true) && echo "Simulateur en ligne disponible." \
+		|| { echo "Échec. Secours : retirer AUTH_SIM_UNAVAILABLE du service."; exit 1; }
 
 test: ## Tests unitaires, de contrat et d'intégration (PostgreSQL local requis)
 	cargo test --workspace
