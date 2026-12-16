@@ -26,7 +26,7 @@ Mettre le statut à jour dans la PR qui fait passer le test.
 | ACC-GEN-04 fonctionne sans le SI réel | F1-R20 | I | `api/f1_session` | à faire |
 | ACC-GEN-05 composants historiques non modifiés | ADR-01, ADR-03 | R | — | à faire |
 | ACC-GEN-06 erreurs compréhensibles | F1-R22 à R26, [api/endpoints.md](api/endpoints.md) | I + E2E | `api/socle` (404 et 405 en JSON), `api/f1_session` (`acc_gen_06_limite_429_json`, codes de connexion et de session), `api/security`, `e2e/rec-02`, `e2e/rec-04` | en cours (socle et F1 API faits) |
-| ACC-GEN-07 données individuelles isolées | F6-R07, F4-R09, F5-R01 | I | `api/f6_admin`, `api/security` | à faire |
+| ACC-GEN-07 données individuelles isolées | F6-R07, F4-R09, F5-R01 | I | `api/f6_admin` (`f6_r07_admin_ne_lit_aucune_table_personnelle`, `acc_gen_07_admin_sans_donnees_individuelles`), `api/security` | en cours (partie admin faite ; F4-R09 et F5-R01 avec leurs routes) |
 
 ## F1 — Authentification (ACC-AUTH)
 
@@ -36,7 +36,7 @@ Mettre le statut à jour dans la PR qui fait passer le test.
 | ACC-AUTH-02 | F1-R01 | I | `sim` : `acc_auth_02_endpoints_exposes`, `acc_auth_02_me_expose` | fait |
 | ACC-AUTH-03 | F1-R03 | I | `sim` : `acc_auth_03_login_200_structure_contrat` | fait |
 | ACC-AUTH-04 | F1-R04 | I | `sim` : `acc_auth_04_requete_invalide_400`, `acc_auth_04_cles_supplementaires_ignorees`, `acc_auth_04_mot_de_passe_en_espaces_401`, `acc_auth_04_type_incorrect_400`, `acc_auth_04_champ_manquant_400`, `acc_auth_04_sans_content_type_400`, `acc_auth_04_corps_trop_gros_400` | fait |
-| ACC-AUTH-05 | F1-R05, F1-R22, F1-R30 | I + E2E | `sim` : `acc_auth_05_401_identique_adresse_connue_ou_non` ; `api/f1_session`, `e2e/rec-02` | `sim` fait, API et E2E à faire |
+| ACC-AUTH-05 | F1-R05, F1-R22, F1-R30 | I + E2E | `sim` (F1-B) ; `api/f1_session` : `acc_auth_05_limite_ip_non_contournable`, `acc_auth_05_x_real_ip_ignore_sans_proxy`, `acc_sec_06_connexion_codes_distincts` (401) ; `e2e/rec-02` ; en ligne, les six `curl` à la main | API faite, E2E et vérification en ligne à faire |
 | ACC-AUTH-06 | F1-R06, F1-R22 | I + E2E | `sim` : `acc_auth_06_compte_desactive_403` ; `api/f1_session`, `e2e/rec-03` | `sim` fait, API et E2E à faire |
 | ACC-AUTH-07 | F1-R07, F1-R12, F1-R22, F1-R26 | I + E2E | `sim` : `acc_auth_07_indisponibilite_503`, `acc_auth_07_pilotage_protege` ; `api/f1_session`, `e2e/rec-04` | `sim` fait, API et E2E à faire |
 | ACC-AUTH-08 | F1-R08, F1-R09, F1-R25 | U + I + E2E | `sim` : `acc_auth_08_jeton_me`, `acc_auth_08_en_tete_non_bearer_401`, `acc_auth_08_jeton_opaque_unique`, `acc_auth_08_compte_devenu_desactive_403`, `acc_auth_08_jeton_lie_a_son_utilisateur`, `acc_auth_08_jeton_expire`, `acc_auth_08_duree_de_vie_nulle_refusee` ; `api/f1_session`, `e2e/rec-05` | `sim` fait, API et E2E à faire |
@@ -80,36 +80,36 @@ goal-004 appartient à Samira, goal-006 à Chloé : ces cas se testent avec leur
 
 | Critère | Exigences | Niveau | Fichier | Statut |
 |---|---|---|---|---|
-| ACC-CHAL-01 | F4-R01 | I | `api/f4_challenges` | en cours (données faites, route à faire) |
+| ACC-CHAL-01 | F4-R01 | I | `api/f4_challenges`, `api/f4_challenge_routes` | fait |
 | ACC-CHAL-02 | F4-R01, écran `/defis` | I + E2E | `api/f4_challenges`, `e2e/rec-09` | à faire |
-| ACC-CHAL-03 | F4-R03, F4-R04 | I | `api/f4_challenges` | en cours (données faites, route à faire) |
+| ACC-CHAL-03 | F4-R03, F4-R04 | I | `api/f4_challenges`, `api/f4_challenge_routes` | fait |
 | ACC-CHAL-04 | F4-R04 | I | `api/f4_challenges` (`acc_chal_04_…` : `userId` de la session, `f4_r04_identifiant_au_dela_de_999`) | en cours (données faites, route à faire) |
-| ACC-CHAL-05 | F4-R06 | U + I | `dom/challenge`, `api/schema` (`acc_chal_05_une_seule_participation_active_en_base`), `api/f4_challenges` (`acc_chal_05_pas_de_doublon_actif`, `acc_chal_05_deux_inscriptions_simultanees`) | U, base et données faits, route à faire |
-| ACC-CHAL-06 | F4-R05 | U + I | `dom/challenge`, `api/f4_challenges` (`acc_chal_06_closed_refuse` : chl-004 CLOSED et chl-003 UPCOMING → 409 `CHALLENGE_NOT_JOINABLE`, chacun avec son message) | U et données faits, route à faire |
-| ACC-CHAL-07 | F4-R08 | U + I | `dom/challenge`, `api/f4_challenges` | U et données faits, route à faire |
-| ACC-CHAL-08 | F4-R09 | I | `api/f4_challenges` | en cours (données faites, route à faire) |
+| ACC-CHAL-05 | F4-R06 | U + I | `dom/challenge`, `api/schema` (`acc_chal_05_une_seule_participation_active_en_base`), `api/f4_challenges`, `api/f4_challenge_routes` | fait |
+| ACC-CHAL-06 | F4-R05 | U + I | `dom/challenge`, `api/f4_challenges`, `api/f4_challenge_routes` (chl-004 CLOSED et chl-003 UPCOMING → 409 `CHALLENGE_NOT_JOINABLE`, chacun avec son message) | fait |
+| ACC-CHAL-07 | F4-R08 | U + I | `dom/challenge`, `api/f4_challenges`, `api/f4_challenge_routes` | fait |
+| ACC-CHAL-08 | F4-R09 | I | `api/f4_challenges`, `api/f4_challenge_routes` | fait |
 
 ## F5 — Progression (ACC-PROG)
 
 | Critère | Exigences | Niveau | Fichier | Statut |
 |---|---|---|---|---|
-| ACC-PROG-01 | F5-R01 | I | `api/f5_progress` | à faire |
-| ACC-PROG-02 | F5-R02, F5-R03 | I | `dom/progress`, `api/f5_progress` | en cours (indicateurs et période du domaine faits) |
-| ACC-PROG-03 | F5-R01 | I | `api/f5_progress` | à faire |
-| ACC-PROG-04 | F5-R04, F5-R05 | U + I | `dom/progress` (`f5_r04_objectifs_comptes_par_etat`), `api/f5_progress` | en cours (compteurs du domaine faits) |
-| ACC-PROG-05 | F5-R03, F5-R07 | I + E2E | `dom/progress`, `api/f5_progress`, `e2e/rec-10` | en cours (indicateurs du domaine faits) |
+| ACC-PROG-01 | F5-R01 | I | `api/f5_progress` | fait |
+| ACC-PROG-02 | F5-R02, F5-R03 | I | `dom/progress`, `api/f5_progress` | fait |
+| ACC-PROG-03 | F5-R01 | I | `api/f5_progress` | fait |
+| ACC-PROG-04 | F5-R04, F5-R05 | I | `api/f5_progress` | fait |
+| ACC-PROG-05 | F5-R03, F5-R07 | I + E2E | `dom/progress`, `api/f5_progress`, `e2e/rec-10` | I faite, E2E à faire |
 
 ## F6 — Administration (ACC-ADM)
 
 | Critère | Exigences | Niveau | Fichier | Statut |
 |---|---|---|---|---|
-| ACC-ADM-01 | F6-R01 | I | `api/f6_admin` | à faire |
-| ACC-ADM-02 | F6-R01 | I + E2E | `api/f6_admin`, `e2e/rec-12` | à faire |
-| ACC-ADM-03 | F6-R02 | I | `api/f6_admin` | en cours (requête en base faite, route avec F6-R01) |
-| ACC-ADM-04 | F6-R03, F6-R05 | I | `api/f6_admin` | en cours (domaine et base faits, route et E2E à faire) |
-| ACC-ADM-05 | F6-R04 | U + I | `dom/admin`, `api/f6_admin` | en cours (domaine fait) |
-| ACC-ADM-06 | F6-R05 | I | `api/f6_admin` | en cours (base faite, route à faire) |
-| ACC-ADM-07 *(SHOULD)* | F6-R08 | I | `api/f6_admin` | à faire |
+| ACC-ADM-01 | F6-R01 | I | `api/f6_admin` | fait |
+| ACC-ADM-02 | F6-R01 | I + E2E | `api/f6_admin`, `e2e/rec-12` | en cours (API faite, E2E à faire) |
+| ACC-ADM-03 | F6-R02 | I | `api/f6_admin` | fait |
+| ACC-ADM-04 | F6-R03, F6-R05 | I | `api/f6_admin` | fait |
+| ACC-ADM-05 | F6-R04 | U + I | `dom/admin`, `api/f6_admin` | fait |
+| ACC-ADM-06 | F6-R05 | I | `api/f6_admin` | fait |
+| ACC-ADM-07 *(SHOULD)* | F6-R08 | U, I | `domain/content`, `api/f6_admin` (`acc_adm_07_contenus`, `f6_r08_contenus_refus`) | en cours (API faite, écran à faire) |
 
 ## Sécurité et qualité (ACC-SEC, ACC-QUAL)
 
@@ -130,19 +130,19 @@ goal-004 appartient à Samira, goal-006 à Chloé : ces cas se testent avec leur
 
 | Scénario | Exigences | Fichier | Statut |
 |---|---|---|---|
-| REC-01 connexion d'Alex | F1-R24, F1-R40 | `e2e/rec-01` | écran fait (F1-G, vérifié à la main dans le navigateur), E2E à écrire |
-| REC-02 mauvais identifiants | F1-R05, F1-R22 | `e2e/rec-02` | écran fait (F1-G, vérifié à la main dans le navigateur), E2E à écrire |
-| REC-03 Thomas Roy désactivé | F1-R06, F1-R22 | `e2e/rec-03` | écran fait (F1-G, vérifié à la main dans le navigateur), E2E à écrire |
-| REC-04 service indisponible | F1-R07, F1-R26 | `e2e/rec-04` (bascule via `/__control/availability`) | écran fait (F1-G, vérifié à la main dans le navigateur), E2E à écrire |
-| REC-05 vérification de session | F1-R25, F1-R31, F1-R42 | `e2e/rec-05` : connexion d'Alex, puis rechargement de `/` → `GET /api/v1/session` 200 avec son identité, et `document.cookie` sans `pulse_session`. En recette (R), capture de la ligne de journal de `auth_client` qui montre l'appel `GET /api/v1/auth/me` et son statut 200, sans jeton ni en-tête `Authorization` | écran fait (F1-G, vérifié à la main dans le navigateur), E2E à écrire |
-| REC-06 préférences pref-001 | F2-R02, F2-R06 | `e2e/rec-06` | à faire |
-| REC-07 cycle d'un objectif | F3-R02, F3-R06, F3-R07 | `e2e/rec-07` | à faire |
-| REC-08 rejoindre chl-005 | F4-R04 | `e2e/rec-08` | à faire |
-| REC-09 refus sur chl-004 | F4-R05 | `e2e/rec-09` | à faire |
-| REC-10 synthèse d'Alex | F5-R02 à R05 | `e2e/rec-10` | à faire |
-| REC-11 accès admin de Léa | F6-R01, F1-R40 | `e2e/rec-11` | écran fait (F1-G, vérifié à la main dans le navigateur), E2E à écrire |
-| REC-12 USER refusé sur l'admin | F1-R28, F1-R41 | `e2e/rec-12` | écran fait (F1-G, vérifié à la main dans le navigateur), E2E à écrire |
-| REC-13 créer ou modifier un défi | F6-R03, F6-R05 | `e2e/rec-13` | à faire |
+| REC-01 connexion d'Alex | F1-R24, F1-R40 | `e2e/rec-01-05-connexion` | E2E fait en local, recette en ligne à faire |
+| REC-02 mauvais identifiants | F1-R05, F1-R22 | `e2e/rec-01-05-connexion` | E2E fait en local, recette en ligne à faire |
+| REC-03 Thomas Roy désactivé | F1-R06, F1-R22 | `e2e/rec-01-05-connexion` | E2E fait en local, recette en ligne à faire |
+| REC-04 service indisponible | F1-R07, F1-R26 | `e2e/rec-01-05-connexion` (bascule via `/__control/availability`) | E2E fait en local, recette en ligne à faire |
+| REC-05 vérification de session | F1-R25, F1-R31, F1-R42 | `e2e/rec-01-05-connexion` : connexion d'Alex, puis rechargement de `/` → `GET /api/v1/session` 200 avec son identité, et `document.cookie` sans `pulse_session`. En recette (R), capture de la ligne de journal de `auth_client` qui montre l'appel `GET /api/v1/auth/me` et son statut 200, sans jeton ni en-tête `Authorization` | E2E fait en local, recette en ligne à faire |
+| REC-06 préférences pref-001 | F2-R02, F2-R06 | `e2e/rec-06` | E2E fait en local, recette en ligne à faire |
+| REC-07 cycle d'un objectif | F3-R02, F3-R06, F3-R07 | `e2e/rec-07` | E2E fait en local, recette en ligne à faire |
+| REC-08 rejoindre chl-005 | F4-R04 | `e2e/rec-08-10-defis-progression` | E2E fait en local, recette en ligne à faire |
+| REC-09 refus sur chl-004 | F4-R05 | `e2e/rec-08-10-defis-progression` | E2E fait en local, recette en ligne à faire |
+| REC-10 synthèse d'Alex | F5-R02 à R05 | `e2e/rec-08-10-defis-progression` | E2E fait en local, recette en ligne à faire |
+| REC-11 accès admin de Léa | F6-R01, F1-R40 | `e2e/rec-11-13-admin` | E2E fait en local, recette en ligne à faire |
+| REC-12 USER refusé sur l'admin | F1-R28, F1-R41 | `e2e/rec-11-13-admin` | E2E fait en local, recette en ligne à faire |
+| REC-13 créer ou modifier un défi | F6-R03, F6-R05 | `e2e/rec-11-13-admin` | E2E fait en local, recette en ligne à faire |
 
 ## Exigences sans critère du dossier
 
@@ -152,15 +152,15 @@ Ces exigences ne viennent d'aucun critère ACC ni scénario REC. Leur test porte
 |---|---|---|---|---|
 | F1-R27 déconnexion | `f1_r27_deconnexion` : `DELETE /session` → 204 et `Set-Cookie` de `pulse_session` avec `Max-Age=0` | I | `api/f1_session` | fait |
 | F1-R29 origine et `Content-Type` | `f1_r29_origine_et_content_type` : sans session, `POST /me/goals` sans `Origin` ou avec une origine inconnue → 403 `ORIGIN_REJECTED`, pas 401 (l'origine passe avant la session, voir l'ordre des contrôles dans [api/endpoints.md](api/endpoints.md)) ; connecté, avec `Content-Type: text/plain` → 415 ; `POST /me/goals/goal-001/suspend` sans `Content-Type` → 200 | I | `api/security` ; mécanisme déjà vérifié dans `api/f1_session` sur des routes d'essai : `adr_11_origine_refusee_403` (sans `Origin`, origine inconnue ou préfixe trompeur → 403 sans appel au service, y compris `POST` et `DELETE /session`), `adr_11_limite_avant_origine`, `adr_11_methode_405_avant_origine`, `DELETE /session` sans `Content-Type` → 204 (`f1_r27_deconnexion`) | en cours : le test sur `POST /me/goals` s'écrira avec F3 |
-| F2-R07 aucune préférence | `f2_r07_sans_preferences` : base sans pref-001 ; `GET` → 404, `PUT` → 200, puis `GET` → 200 avec les valeurs envoyées | I | `api/f2_preferences` | à faire |
+| F2-R07 aucune préférence | `f2_r07_sans_preferences` : base sans pref-001 ; `GET` → 404, `PUT` → 200, puis `GET` → 200 avec les valeurs envoyées | I | `api/f2_preferences` | fait |
 | F2-R08 `participationDefis` sans effet | `f2_r08_participation_defis_sans_effet` : Alex passe `participationDefis` à `false` ; chl-005 garde `canJoin: true` et peut être rejoint | I | `api/f2_preferences` | à faire |
 | F3-R09 pourcentage | `f3_r09_pourcentage_plafonne` : goal-001 (6250 / 8000) → 78 ; goal-002 (7,1 / 7,5) → 95 ; goal-006 (165 / 150) → 100, dépassement accepté | U | `dom/goal` | fait |
 | F4-R02 participation exposée | `f4_r02_ma_participation` (Alex) : chl-001 → participation ACTIVE (part-001), `canJoin: false` ; chl-002 → LEFT (part-006), `canJoin: true` ; chl-004 → COMPLETED (part-007), `canJoin: false` ; chl-005 → `null`, `canJoin: true` ; chl-003 → `null`, `canJoin: false` | I | `dom/challenge` (`f4_r02_*`), `api/f4_challenges` | en cours (domaine et données faits) |
-| F4-R07 rejoindre après LEFT | `f4_r07_rejoindre_apres_left` (ADR-20) : Alex rejoint chl-002 → 200 et une **nouvelle** participation ACTIVE (part-011, `progressValue` 0) ; part-006 reste LEFT en base | I | `api/f4_challenges` | en cours (données faites, route à faire) |
-| F4-R10 défi inconnu | `f4_r10_defi_inconnu` : `GET`, `join` et `leave` sur `chl-999` → 404 `NOT_FOUND` | I | `api/f4_challenges` | en cours (données faites, route à faire) |
-| F4-R11 statut jamais calculé | `f4_r11_statut_jamais_calcule` : avec une date du jour après la fin de chl-001 (2026-02-28), chl-001 reste OPEN et Mehdi le rejoint → 200 ; chl-003 reste UPCOMING | I | `api/f4_challenges` | en cours (données faites, route à faire) |
+| F4-R07 rejoindre après LEFT | `f4_r07_rejoindre_apres_left` (ADR-20) : Alex rejoint chl-002 → 200 et une **nouvelle** participation ACTIVE (part-011, `progressValue` 0) ; part-006 reste LEFT en base | I | `api/f4_challenges` | fait |
+| F4-R10 défi inconnu | `f4_r10_defi_inconnu` : `GET`, `join` et `leave` sur `chl-999` → 404 `NOT_FOUND` | I | `api/f4_challenges`, `api/f4_challenge_routes` | fait |
+| F4-R11 statut jamais calculé | `f4_r11_statut_jamais_calcule` : avec une date du jour après la fin de chl-001 (2026-02-28), chl-001 reste OPEN et Mehdi le rejoint → 200 ; chl-003 reste UPCOMING | I | `api/f4_challenges` | fait |
 | F5-R06 aucune comparaison | Revue de `ProgressSummary` et de `/progression` : ni classement, ni moyenne, ni nombre de participants. L'absence de données d'autrui est testée par ACC-PROG-03 | R | — | à faire |
-| F6-R06 défi CLOSED en lecture seule | `f6_r06_defi_closed_lecture_seule` : `PUT` sur chl-004 → 409 `INVALID_STATE`, défi inchangé ; passer chl-001 à CLOSED laisse part-001, part-002 et part-003 ACTIVE | U + I | `dom/challenge`, `api/f6_admin` | en cours (domaine et base faits, route à faire) |
+| F6-R06 défi CLOSED en lecture seule | `f6_r06_defi_closed_lecture_seule`, `f6_r06_put_defi_closed_409` : `PUT` sur chl-004 → 409 `INVALID_STATE`, défi inchangé ; passer chl-001 à CLOSED laisse part-001, part-002 et part-003 ACTIVE | U + I | `dom/challenge`, `api/f6_admin` | fait |
 | TECH-05 santé, en-têtes, site | `tech_05_health_verifie_la_base`, `tech_05_health_503_si_la_base_ne_repond_pas` ([hosting.md](hosting.md) → Healthcheck) ; `tech_05_en_tetes_de_securite`, `tech_05_request_id_toujours_genere_par_le_serveur` ([security.md](security.md) → En-têtes, Journaux) ; `tech_05_site_react_pour_les_autres_chemins` ([architecture.md](architecture.md)) | I | `api/socle` | fait |
 
 ## Règles de gestion → exigences
