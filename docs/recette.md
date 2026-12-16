@@ -75,7 +75,7 @@ Le détail, critère par critère, est dans [spec/traceability.md](../spec/trace
 | A6 | Modification d'un défi impossible : l'écran envoie `challengeId` dans le corps, l'API le refuse (400) et aucun message ne s'affiche | Critique (§12, condition 8, bloque REC-13) | `challengeId` retiré du corps et erreur affichée (#142), test dans `e2e/rec-11-13-admin` | Corrigée, à fusionner |
 | A7 | À 320 px, le bouton « Se déconnecter » sort de l'en-tête de 13 px sur `/admin` | Non bloquante | `flex-wrap: wrap` sur `.user-menu` (#117), vérifié en local, test dans `e2e/a11y` | Corrigée, à fusionner |
 | A8 | Sur Safari, « Annuler » dans un formulaire de `/admin` ou `/admin/contenus` ne rend pas le focus au bouton d'ouverture | Non bloquante | Garder le bouton cliqué (`event.currentTarget`) au lieu de `document.activeElement` (#142, #149), vérifié en local, test dans `e2e/rec-11-13-admin` | Corrigée, à fusionner |
-| A9 | Les styles `.card`, `.badge` et `.alert` de l'écran des défis écrasent ceux de la connexion : les alertes perdent leur fond coloré | Non bloquante | Garder une seule définition, celle de #117 (#115) ; contrôle du fond dans `e2e/rec-01-05-connexion` | À corriger |
+| A9 | Les styles `.card`, `.badge` et `.alert` de l'écran des défis écrasent ceux de la connexion : les alertes perdent leur fond coloré | Non bloquante | Garder une seule définition, celle de #117 (#115) ; contrôle du fond dans `e2e/rec-01-05-connexion` | Corrigée, à fusionner |
 
 ## 5. Écarts restants
 
