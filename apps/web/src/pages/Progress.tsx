@@ -15,7 +15,7 @@ export function Progress() {
       {query.isError && (
         <div role="alert" className="alert alert--error">
           <p>{query.error.message}</p>
-          <button type="button" className="button button--secondary" onClick={() => void query.refetch()}>
+          <button type="button" className="btn btn--secondary" onClick={() => void query.refetch()}>
             Réessayer
           </button>
         </div>
@@ -59,7 +59,7 @@ function Summary({ data }: { data: ProgressSummary }) {
             <>
               <h3>Aucun objectif actif</h3>
               <p>Créez un objectif pour suivre votre avancée ici.</p>
-              <Link to="/objectifs">Créer un objectif</Link>
+              <Link to="/objectifs" className="tile-link">Créer un objectif</Link>
             </>
           )}
           {data.goals.items.map((goal) => (
@@ -80,13 +80,13 @@ function Summary({ data }: { data: ProgressSummary }) {
             <>
               <h3>Aucune participation en cours</h3>
               <p>Rejoignez un défi ouvert pour le suivre ici.</p>
-              <Link to="/defis">Voir les défis</Link>
+              <Link to="/defis" className="tile-link">Voir les défis</Link>
             </>
           )}
           {data.challenges.items.map((challenge) => (
             <div key={challenge.challengeId} className="participation">
               <h3>
-                <Link to={`/defis/${challenge.challengeId}`}>{challenge.title}</Link>
+                <Link to={`/defis/${challenge.challengeId}`} className="tile-link">{challenge.title}</Link>
               </h3>
               <p>
                 {formatNumber(challenge.myParticipation?.progressValue ?? 0)} {challenge.unit}

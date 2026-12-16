@@ -39,7 +39,7 @@ export function Challenges() {
       {query.isError && !query.data && (
         <div role="alert" className="alert alert--error">
           <p>{query.error.message}</p>
-          <button type="button" className="button button--secondary" onClick={() => void query.refetch()}>
+          <button type="button" className="btn btn--secondary" onClick={() => void query.refetch()}>
             Réessayer
           </button>
         </div>

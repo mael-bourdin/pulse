@@ -121,6 +121,7 @@ export function LoginPage() {
 
       <section className="login__form card" aria-labelledby="titre-page">
         <PageTitle>Se connecter</PageTitle>
+        <p className="muted">Tous les champs sont obligatoires.</p>
         <form noValidate onSubmit={submit}>
           <div className="field">
             <label htmlFor="email">Adresse e-mail</label>
