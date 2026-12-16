@@ -15,7 +15,7 @@ Un second environnement dans le projet Railway `pulse`, réglé comme `productio
 | Base | Neon `pulse-production` | Neon `pulse-staging` (second projet de la même organisation) |
 | Données | Seed avant chaque démo, sinon on n'y touche pas | Seed à volonté : `make seed-remote ENV=staging` (chaîne lue dans `.env.staging`) |
 | `AUTH_SIM_CONTROL_TOKEN` | Le sien | Le sien, différent (une variable scellée n'est pas copiée d'un environnement à l'autre) |
-| 503 en ligne | `make auth-down-remote` | `make auth-down-remote ENV=staging` |
+| 503 en ligne | `make auth-down-remote ENV=production` | `make auth-down-remote ENV=staging` |
 
 Les deux sont des environnements de recette au sens d'ACC-SEC-02 (données et comptes de démo uniquement).
 
