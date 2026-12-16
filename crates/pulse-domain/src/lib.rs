@@ -4,6 +4,7 @@
 
 pub mod admin;
 pub mod challenge;
+pub mod content;
 pub mod goal;
 pub mod preferences;
 pub mod progress;

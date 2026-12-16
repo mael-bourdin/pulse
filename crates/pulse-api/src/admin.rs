@@ -163,7 +163,7 @@ pub fn validation_error(issues: Vec<FieldIssue>) -> AppError {
 }
 
 /// Valeur d'énumération telle qu'en JSON et en base (`"HYDRATATION"`, `"OPEN"`).
-fn label<T: Serialize>(value: T) -> String {
+pub(crate) fn label<T: Serialize>(value: T) -> String {
     match serde_json::to_value(value) {
         Ok(serde_json::Value::String(text)) => text,
         other => unreachable!("énumération sérialisée en chaîne : {other:?}"),
