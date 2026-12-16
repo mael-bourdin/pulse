@@ -148,7 +148,7 @@ Détail : `docs/recette.md` (L6).
 
 | Difficulté | Effet | Réponse de l'équipe |
 |---|---|---|
-| Rust nouveau pour l'équipe | À COMPLÉTER (ressenti de chacun) | Règles métier isolées et testées sans base ; `fmt` et `clippy` bloquants en CI |
+| Rust nouveau pour l'équipe | Compilation lente, installation longue sous Windows ; en échange, le compilateur refuse les cas oubliés | Règles métier isolées et testées sans base ; `fmt` et `clippy` bloquants en CI |
 | Dépendances entre tickets (socle, session) | Toutes les routes attendaient la session ; aucune PR fusionnée du 5 au 12 décembre | PR empilées, puis réunies dans une seule branche (#154) |
 | Défauts visibles seulement à l'assemblage | Page blanche après la connexion (A5), alors que chaque PR passait seule | E2E REC-01 à REC-13 sur la branche réunie |
 
