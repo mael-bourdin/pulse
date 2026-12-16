@@ -22,6 +22,7 @@ test('REC-02 — mauvais identifiants, même réponse que le compte existe ou no
     await fillLogin(page, email, 'mauvais-mot-de-passe')
     responses.push({ status: (await response).status(), body: await (await response).json() })
     await expect(page.getByText(REFUSED)).toBeVisible()
+    await expect(page.locator('.alert--error')).toHaveCSS('background-color', 'rgb(253, 236, 234)')
   }
   expect(responses[0]?.status).toBe(401)
   expect(responses[1]).toEqual(responses[0])

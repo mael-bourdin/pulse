@@ -49,7 +49,7 @@ export function Dashboard() {
 
       {(progress.isPending || preferences.isPending) && <p role="status">Chargement de votre espace…</p>}
       {failure && (
-        <div role="alert" className="alert">
+        <div role="alert" className="alert alert--error">
           <p>{failure.message}</p>
           <button
             type="button"

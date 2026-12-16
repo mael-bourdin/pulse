@@ -13,7 +13,7 @@ export function Progress() {
       <PageTitle>Ma progression</PageTitle>
       {query.isPending && <p role="status">Chargement de votre progression…</p>}
       {query.isError && (
-        <div role="alert" className="alert">
+        <div role="alert" className="alert alert--error">
           <p>{query.error.message}</p>
           <button type="button" className="button button--secondary" onClick={() => void query.refetch()}>
             Réessayer

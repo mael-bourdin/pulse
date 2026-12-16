@@ -116,7 +116,7 @@ export function ChallengeDetail({ challenge }: { challenge: ChallengeView }) {
       <div ref={outcome} tabIndex={-1}>
         <p role="status">{action.isSuccess ? SUCCESS[action.variables] : ''}</p>
         {action.isError && (
-          <p role="alert" className="alert">
+          <p role="alert" className="alert alert--error">
             {action.error.message}
           </p>
         )}
