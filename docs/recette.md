@@ -52,16 +52,16 @@ Le détail, critère par critère, est dans [spec/traceability.md](../spec/trace
 
 | # | Constat à exclure | Vérification | Exclu ? |
 |---|---|---|---|
-| 1 | L'application ne se lance pas depuis le dépôt | Clone neuf, en suivant le README |Oui. 16/12, `7c48850` : `make setup`, `make seed` et `make dev` depuis un clone neuf (macOS), connexion d'Alex et de Léa réussie |
+| 1 | L'application ne se lance pas depuis le dépôt | Clone neuf, en suivant le README | Oui. 16/12, `7c48850` : `make setup`, `make seed` et `make dev` depuis un clone neuf (macOS), connexion d'Alex et de Léa réussie |
 | 2 | Écrans sans logique | REC-06 à REC-10, rechargement compris | |
 | 3 | Simulateur absent ou hors contrat | Tests de contrat du simulateur, REC-01 à REC-05 | |
 | 4 | Un USER accède à l'administration | REC-12 | |
-| 5 | PULSE lit les données du simulateur sans passer par l'API | `make lint` contrôle la dépendance entre les crates ; `grep -rn -e 'auth[-_]simulator' -e 'users.json' crates/pulse-api crates/pulse-domain` ne montre aucune lecture des données du simulateur |Oui. 16/12, `7c48850` : `make lint` passe, le `grep` ne renvoie rien |
+| 5 | PULSE lit les données du simulateur sans passer par l'API | `make lint` contrôle la dépendance entre les crates ; `grep -rn -e 'auth[-_]simulator' -e 'users.json' crates/pulse-api crates/pulse-domain` ne montre aucune lecture des données du simulateur | Oui. 16/12, `7c48850` : `make lint` passe, le `grep` ne renvoie rien |
 | 6 | Mot de passe ou donnée sensible exposé | Après REC-01 à REC-13 : réponses de l'API (onglet Réseau), écrans et journaux de `staging` relus. Aucun mot de passe, aucune donnée individuelle d'un autre salarié, y compris côté admin ; le jeton n'apparaît que dans le cookie httpOnly. Rejouer A1 : changer d'utilisateur dans le même onglet après une session expirée, les préférences du premier ne sont ni affichées ni enregistrées pour le second | |
 | 7 | Fonctionnalité non démontrable | REC-01 à REC-13 | |
 | 8 | Défis non administrables | REC-13 | |
 | 9 | Une erreur d'authentification casse l'application | REC-04 | |
-| 10 | Données réelles | Comptes et jeu de données fictifs uniquement |Oui. Seul HAC-DATA-001 est chargé (`make seed`) |
+| 10 | Données réelles | Comptes et jeu de données fictifs uniquement | Oui. Seul HAC-DATA-001 est chargé (`make seed`) |
 
 ## 4. Anomalies et corrections
 
