@@ -25,8 +25,9 @@ function preferencesText(preferences: Preferences): string {
 
 /** `/` : tableau de bord de l'espace personnel (UX p.5). */
 export function Dashboard() {
+  // Clé distincte de `['session']`, que la garde de session (F1-R41) remplit sous une autre forme.
   const session = useQuery({
-    queryKey: ['session'],
+    queryKey: ['me', 'session'],
     queryFn: () => api<{ user: { displayName: string } }>('/session'),
   })
   const progress = useProgress()
