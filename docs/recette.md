@@ -81,4 +81,5 @@ Le détail, critère par critère, est dans [spec/traceability.md](../spec/trace
 
 - Critères AAA non visés : 1.2.x, il n'y a pas de vidéo ; 3.1.3 et 3.1.4, il n'y a pas de jargon à définir ([spec/accessibility.md](../spec/accessibility.md)).
 - La déconnexion efface le cookie mais ne révoque pas le jeton, qui expire seul : le contrat HAC-API-001 ne prévoit pas de révocation.
+- Limite de connexion (ACC-AUTH-05) : vérifiée en ligne le 16/12, le sixième essai reçoit 429 même avec un `X-Real-IP` et un `X-Forwarded-For` inventés et changés à chaque fois. Elle compte par adresse IP exacte : si le site devient joignable en IPv6, il faudra compter par préfixe /64. Aujourd'hui, son domaine n'a pas d'adresse IPv6.
 - À compléter après la recette.
