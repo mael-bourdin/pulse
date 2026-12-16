@@ -10,8 +10,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "typecheck": "tsc -b",
-    "lint": "eslint .",
+    "typecheck": "tsc -b && tsc -p ../../e2e",
+    "lint": "eslint . ../../e2e",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -21,7 +21,10 @@
     "react-router": "^7.18.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",

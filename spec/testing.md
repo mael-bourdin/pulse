@@ -24,7 +24,7 @@ Pas d'E2E sur l'app Tauri : il n'existe pas de pilote WebDriver pour macOS. L'ap
 | Commande | Effet |
 |---|---|
 | `make test` | Tests unitaires, de contrat et d'intégration (PostgreSQL local requis) |
-| `make e2e` | Compile, lance la stack, puis Playwright ; chaque fichier E2E remet la base à zéro avant de commencer |
+| `make e2e` | Compile, lance la stack sur les ports 18080 et 18081, puis Playwright ; chaque fichier E2E **efface et recharge** la base `pulse_e2e`, créée au besoin à côté de celle de `DATABASE_URL`, refusée si elle n'est pas locale |
 | `make check` | fmt, clippy, cargo deny, eslint, tsc, gitleaks, `make test` : **miroir local de la CI**, à lancer avant chaque push |
 
 La CI lance **les mêmes commandes** que `make check` ([ci.md](ci.md)) : un test qui passe en local passe en CI, et inversement. C'est la CI qui fait foi : une PR rouge n'est pas fusionnée, même si `make check` passait chez son auteur.

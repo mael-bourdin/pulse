@@ -1,0 +1,12 @@
+{
+  "extends": "../apps/web/tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "typeRoots": ["../apps/web/node_modules/@types"],
+    "paths": {
+      "@playwright/test": ["../apps/web/node_modules/@playwright/test"],
+      "@axe-core/playwright": ["../apps/web/node_modules/@axe-core/playwright"]
+    }
+  },
+  "include": ["."]
+}
