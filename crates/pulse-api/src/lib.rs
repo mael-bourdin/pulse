@@ -3,6 +3,7 @@
 pub mod auth_client;
 pub mod challenges;
 pub mod client_ip;
+pub mod admin;
 pub mod config;
 pub mod error;
 pub mod goals;
