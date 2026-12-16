@@ -2,18 +2,59 @@
 //!
 //! Les règles viennent de `pulse_domain::admin` ; ce module ne fait que lire et écrire la
 //! table `challenges`. Il ne lit jamais `preferences`, `goals`, `participations` ni
-//! `metrics` (F6-R07). Les routes `/api/v1/admin/challenges`, protégées par le rôle
-//! FUNCTIONAL_ADMIN (F6-R01), s'appuient dessus.
+//! `metrics` (F6-R07). Les routes `/api/v1/admin/challenges` sont protégées par le rôle
+//! FUNCTIONAL_ADMIN (F6-R01) : la couche est posée sur tout `/admin` dans `lib.rs`.
 
+use axum::extract::{Path, State};
+use axum::http::StatusCode;
+use axum::routing::{get, put};
+use axum::{Json, Router};
 use chrono::NaiveDate;
-use pulse_domain::admin::{FieldIssue, ValidChallenge, check_update};
+use pulse_domain::admin::{
+    ChallengeInput, FieldIssue, ValidChallenge, check_update, validate_challenge,
+};
 use pulse_domain::challenge::ChallengeStatus;
 use rust_decimal::Decimal;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use sqlx::{FromRow, PgPool};
 
-use crate::error::{AppError, FieldError};
+use crate::AppState;
+use crate::error::{ApiJson, AppError, FieldError};
+use crate::session::CurrentUser;
+
+/// Routes de `/api/v1/admin` (F6-R02 à F6-R06).
+pub fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/challenges", get(list_route).post(create_route))
+        .route("/challenges/{challenge_id}", put(update_route))
+}
+
+async fn list_route(State(state): State<AppState>) -> Result<Json<Vec<Challenge>>, AppError> {
+    list(&state.pool).await.map(Json)
+}
+
+/// `createdBy` vient de la session, jamais du corps (F6-R03).
+async fn create_route(
+    State(state): State<AppState>,
+    CurrentUser(admin): CurrentUser,
+    ApiJson(input): ApiJson<ChallengeInput>,
+) -> Result<(StatusCode, Json<Challenge>), AppError> {
+    let challenge = validate_challenge(input).map_err(validation_error)?;
+    let created = create(&state.pool, &challenge, &admin.user_id).await?;
+    Ok((StatusCode::CREATED, Json(created)))
+}
+
+async fn update_route(
+    State(state): State<AppState>,
+    Path(challenge_id): Path<String>,
+    ApiJson(input): ApiJson<ChallengeInput>,
+) -> Result<Json<Challenge>, AppError> {
+    let challenge = validate_challenge(input).map_err(validation_error)?;
+    update(&state.pool, &challenge_id, &challenge)
+        .await
+        .map(Json)
+}
 
 /// Réponse `Challenge` de spec/api/endpoints.md : jamais `created_by`, jamais rien sur les
 /// participants (F6-R07).

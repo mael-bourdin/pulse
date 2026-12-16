@@ -1,5 +1,6 @@
 //! Serveur PULSE : API `/api/v1` et site React compilé, sur la même origine (spec/architecture.md).
 
+pub mod admin;
 pub mod auth_client;
 pub mod challenges;
 pub mod client_ip;
@@ -159,6 +160,7 @@ fn api(state: &AppState) -> Router<AppState> {
     Router::new()
         .nest("/me", me(state))
         .merge(session::routes(state))
+        .nest("/admin", admin(state))
         .method_not_allowed_fallback(|| async { AppError::MethodNotAllowed })
         .fallback(|| async { AppError::NotFound })
 }
@@ -173,6 +175,13 @@ fn me(state: &AppState) -> Router<AppState> {
             (state.clone(), Role::User),
             require_role,
         ))
+/// `/admin/*` : FUNCTIONAL_ADMIN seulement, un USER reçoit 403 (F6-R01). La couche est
+/// posée après toutes les routes du groupe (voir `session`).
+fn admin(state: &AppState) -> Router<AppState> {
+    admin::routes().route_layer(from_fn_with_state(
+        (state.clone(), Role::FunctionalAdmin),
+        session::require_role,
+    ))
 }
 
 /// `GET /health` : vérifie la base, n'appelle jamais le service d'auth (spec/hosting.md).
