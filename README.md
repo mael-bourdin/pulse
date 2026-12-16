@@ -134,7 +134,8 @@ Conformément au CDC §9 et à ADR-25, l'équipe a utilisé des assistants de co
 
 - **Grégory** : Claude (Anthropic) ;
 - **Maxime** : Claude Code (Anthropic) ;
-- **Mael**, **Simon** : **À COMPLÉTER**.
+- **Simon** : Claude ;
+- **Mael** : **À COMPLÉTER**.
 
 - **À quoi** : générer du code et des tests à partir des exigences numérotées de `spec/`, relire des PR, rédiger une partie de la documentation.
 - **Règles** :
