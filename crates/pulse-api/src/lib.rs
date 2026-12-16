@@ -1,6 +1,7 @@
 //! Serveur PULSE : API `/api/v1` et site React compilé, sur la même origine (spec/architecture.md).
 
 pub mod auth_client;
+pub mod challenges;
 pub mod config;
 pub mod error;
 pub mod seed;
