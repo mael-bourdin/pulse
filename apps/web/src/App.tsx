@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { BareLayout, Layout } from './layout/Layout'
+import { Challenges } from './pages/Challenges'
 import { NotFound } from './pages/NotFound'
 import { Placeholder } from './pages/Placeholder'
 
@@ -23,8 +24,7 @@ export function App() {
           <Route element={<Layout />}>
             <Route index element={<Placeholder title="Mon espace" ticket="F5" />} />
             <Route path="objectifs" element={<Placeholder title="Mes objectifs" ticket="F3" />} />
-            <Route path="defis" element={<Placeholder title="Défis" ticket="F4" />} />
-            <Route path="defis/:challengeId" element={<Placeholder title="Défi" ticket="F4" />} />
+            <Route path="defis/:challengeId?" element={<Challenges />} />
             <Route path="progression" element={<Placeholder title="Ma progression" ticket="F5" />} />
             <Route path="preferences" element={<Placeholder title="Mes préférences" ticket="F2" />} />
             <Route path="*" element={<NotFound />} />
