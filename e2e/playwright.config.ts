@@ -22,7 +22,11 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    { name: 'mobile', use: { ...devices['iPhone 14'] } },
+  ],
   webServer: [
     { command: 'cargo run --quiet -p auth-simulator', cwd: ROOT, env: stackEnv, url: `${SIM_URL}/health` },
     { command: startApi, cwd: ROOT, env: stackEnv, url: `${WEB_URL}/health` },

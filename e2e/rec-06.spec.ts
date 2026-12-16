@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { ALEX, SAMIRA, demoPassword, expectAccessible, login, seed } from './helpers'
+import { ALEX, SAMIRA, demoPassword, expectAccessible, login, openFromMenu, seed } from './helpers'
 
 test.beforeAll(seed)
 
@@ -44,7 +44,7 @@ test('F2-R01 — changer de compte dans le même onglet ne montre pas les préf�
   await page.getByLabel('Mot de passe').fill(demoPassword(SAMIRA))
   await page.getByRole('button', { name: 'Se connecter' }).click()
   await expect(page.getByRole('button', { name: 'Se déconnecter' })).toBeVisible()
-  if (!page.url().endsWith('/preferences')) await page.getByRole('link', { name: 'Préférences' }).click()
+  if (!page.url().endsWith('/preferences')) await openFromMenu(page, 'Préférences')
   await expect(page.getByRole('heading', { name: 'Mes préférences' })).toBeVisible()
   await expect(page.getByLabel('Thème prioritaire')).toHaveCount(0)
 
