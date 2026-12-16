@@ -155,9 +155,9 @@ pub enum StateError {
     AlreadyClosed,
 }
 
-impl fmt::Display for StateError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let message = match self {
+impl StateError {
+    pub fn message(self) -> &'static str {
+        match self {
             Self::NotEditable => "Seul un objectif actif peut être modifié.",
             Self::ProgressLocked => {
                 "La progression d'un objectif suspendu ou clôturé ne peut pas être modifiée."
@@ -165,8 +165,13 @@ impl fmt::Display for StateError {
             Self::AlreadySuspended => "Seul un objectif actif peut être suspendu.",
             Self::NotSuspended => "Seul un objectif suspendu peut être réactivé.",
             Self::AlreadyClosed => "Cet objectif est déjà clôturé.",
-        };
-        f.write_str(message)
+        }
+    }
+}
+
+impl fmt::Display for StateError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.message())
     }
 }
 

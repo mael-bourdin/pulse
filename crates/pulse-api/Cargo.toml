@@ -16,6 +16,7 @@ pulse-domain = { path = "../pulse-domain" }
 reqwest.workspace = true
 # Les colonnes numeric sortent en nombres JSON (spec/api/endpoints.md).
 rust_decimal = { workspace = true, features = ["serde-float"] }
+rust_decimal = { workspace = true, features = ["serde-float", "serde-str"] }
 serde.workspace = true
 serde_json.workspace = true
 serde_path_to_error.workspace = true
