@@ -133,7 +133,9 @@ Analyse complète : [security.md](spec/security.md). L'essentiel :
 Conformément au CDC §9 et à ADR-25, l'équipe a utilisé des assistants de code IA :
 
 - **Grégory** : Claude (Anthropic) ;
-- **Mael**, **Maxime**, **Simon** : **À COMPLÉTER**.
+- **Maxime** : Claude Code (Anthropic) ;
+- **Simon** : Claude ;
+- **Mael** : Claude Code (Anthropic).
 
 - **À quoi** : générer du code et des tests à partir des exigences numérotées de `spec/`, relire des PR, rédiger une partie de la documentation.
 - **Règles** :
@@ -148,10 +150,10 @@ Conformément au CDC §9 et à ADR-25, l'équipe a utilisé des assistants de co
 
 - **Simulateur, pas service réel** : PULSE n'a jamais été branché sur le vrai service d'authentification. La compatibilité repose sur le contrat HAC-API-001. Les jetons sont gardés en mémoire : un redémarrage du simulateur déconnecte tout le monde.
 - **Pas de révocation de jeton** : le contrat n'en prévoit pas. « Se déconnecter » efface le cookie, mais le jeton reste valide côté service jusqu'à son expiration (1 h).
-- **Limite de connexion en mémoire** : elle vaut pour une seule instance de `pulse-api`, ce qui suffit en V1. Elle compte par IP : plusieurs salariés derrière une même IP d'entreprise partagent les 5 essais par minute. À vérifier en ligne : que le proxy de Railway remplace bien un `X-Real-IP` envoyé par le client (ACC-AUTH-05).
+- **Limite de connexion en mémoire** : elle vaut pour une seule instance de `pulse-api`, ce qui suffit en V1. Elle compte par IP : plusieurs salariés derrière une même IP d'entreprise partagent les 5 essais par minute. Vérifié en ligne le 16/12 : un `X-Real-IP` inventé par le client ne contourne pas la limite (ACC-AUTH-05).
 - **Comptes de démo publics** : leurs mots de passe sont dans ce README. N'importe qui peut se connecter sur l'URL publique, y compris en admin. Risque accepté (données synthétiques), et la base est rechargée avant la démo.
 - **Hébergement gratuit** : mise en veille de Railway (premier appel lent, parfois une 502 au réveil), crédit mensuel limité, un seul membre voit les journaux ([hosting.md](spec/hosting.md)). Pas de sauvegarde de base : restaurer revient à refaire le seed (ADR-32). Pas de supervision.
-- **App desktop** : l'app Tauri est prévue (COULD, #44) mais n'est pas livrée en V1. PULSE s'utilise dans le navigateur, sur ordinateur comme sur mobile.
+- **App desktop** : l'app Tauri (`make desktop`) ne se lance que depuis les sources et sur macOS ; aucun installateur n'est fourni. Elle ouvre le site dans une fenêtre, sans fonction de plus que le navigateur.
 - **Tests de l'interface** : les parcours sont couverts par les E2E Playwright (REC-01 à REC-13). Il n'y a pas de tests unitaires des composants React.
 - **Hors périmètre V1** : OAuth2 / OIDC / SSO, MFA, mot de passe oublié, création de compte, MongoDB, conteneurisation, pipeline de mise en production (voir L7 pour la suite).
 
