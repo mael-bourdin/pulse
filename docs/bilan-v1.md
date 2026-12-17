@@ -8,7 +8,7 @@ title: PULSE V1 – Bilan et recommandations
 <!--
 Livrables L7 (bilan, recommandations V2) et L8 (support de soutenance), 20 min.
 Déroulé : spec/organisation.md → Soutenance. Une diapositive par « --- ».
-Chaque mention « À COMPLÉTER » se remplit avec des faits constatés, après la recette.
+Les résultats viennent de la recette du 16/12 (`docs/recette.md`).
 Avant la soutenance : aucune ne doit rester.
 -->
 
@@ -68,9 +68,9 @@ Mael · Grégory · Maxime · Simon
 | Préférences et objectifs | Alex | Maxime |
 | Rejoindre un défi, refus d'un défi terminé, progression | Alex | Simon |
 | Accès admin refusé à un salarié, puis administration d'un défi | Alex, Léa | Mael |
-| Smartphone, application desktop (bonus) | – | À COMPLÉTER |
+| Smartphone, application desktop (bonus) | – | Non présentés : non vérifiés à la main |
 
-**Secours si la démo échoue :** vidéo – À COMPLÉTER (lien)
+**Secours si la démo échoue :** vidéo d'une minute du même parcours, enregistrée en local le 17/12, gardée hors du dépôt (Maxime)
 
 ---
 
@@ -121,7 +121,7 @@ Point ouvert : rôles ou statuts inconnus renvoyés par le service réel.
 | Scénarios REC-01 à REC-13 réussis | 13 / 13, en ligne le 16/12 |
 | Anomalies critiques ouvertes | 0 (4 trouvées, 4 corrigées) |
 | Anomalies connues, non bloquantes | 0 ouverte (5 trouvées, 5 corrigées) |
-| Accessibilité AA (axe, clavier, VoiceOver, zoom 200 %) | axe et clavier : OK (E2E) ; VoiceOver et zoom à la main : À COMPLÉTER |
+| Accessibilité AA (axe, clavier, VoiceOver, zoom 200 %) | axe et clavier : OK (E2E) ; VoiceOver et zoom : non vérifiés à la main |
 | Écran de 390 px sans défilement horizontal | OK sur les 8 écrans |
 
 Détail : `docs/recette.md` (L6).

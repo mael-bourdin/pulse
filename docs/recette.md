@@ -9,7 +9,7 @@
 | Version testée | `23dd546`, renvoyé par `/health` |
 | Environnement | en ligne sur `staging` ; en local pour les tests automatisés |
 | Données | HAC-DATA-001 rechargées avant chaque campagne, puis de nouveau avant REC-10, car REC-07 et REC-08 changent les compteurs d'Alex ; comptes fictifs du [README](../README.md) |
-| Testeurs | passage du 16/12 joué avec Claude Code, à la demande de Maxime, dans un Chromium piloté par Playwright ; contrôle à la main : à compléter, par quelqu'un d'autre que l'auteur de la fonctionnalité |
+| Testeurs | passage du 16/12 joué avec Claude Code, à la demande de Maxime, dans un Chromium piloté par Playwright ; non rejoué à la main par une autre personne que l'auteur de chaque fonctionnalité |
 
 La recette se fait en deux temps. `make e2e` joue les scénarios dans un navigateur, sur Chromium, WebKit et WebKit mobile en 390 px. Chaque scénario est ensuite rejoué sur `staging`, avec une capture. Règles complètes : [spec/testing.md](../spec/testing.md).
 
@@ -72,4 +72,4 @@ Le détail, critère par critère, est dans [spec/traceability.md](../spec/trace
 - La déconnexion efface le cookie mais ne révoque pas le jeton, qui expire seul : le contrat HAC-API-001 ne prévoit pas de révocation.
 - Limite de connexion (ACC-AUTH-05) : vérifiée en ligne le 16/12, le sixième essai reçoit 429 même avec un `X-Real-IP` et un `X-Forwarded-For` inventés et changés à chaque fois. Elle compte par adresse IP exacte : si le site devient joignable en IPv6, il faudra compter par préfixe /64. Aujourd'hui, son domaine n'a pas d'adresse IPv6.
 - Aucun défilement horizontal en ligne le 16/12, sur les 8 écrans, à 390 px et à 640 px (la largeur utile d'un écran de 1280 px zoomé à 200 %).
-- VoiceOver, zoom à 200 % et smartphone réel : pas encore vérifiés à la main.
+- VoiceOver, zoom à 200 % et smartphone réel : non vérifiés à la main.
