@@ -130,19 +130,19 @@ goal-004 appartient à Samira, goal-006 à Chloé : ces cas se testent avec leur
 
 | Scénario | Exigences | Fichier | Statut |
 |---|---|---|---|
-| REC-01 connexion d'Alex | F1-R24, F1-R40 | `e2e/rec-01-05-connexion` | E2E fait en local, recette en ligne à faire |
-| REC-02 mauvais identifiants | F1-R05, F1-R22 | `e2e/rec-01-05-connexion` | E2E fait en local, recette en ligne à faire |
-| REC-03 Thomas Roy désactivé | F1-R06, F1-R22 | `e2e/rec-01-05-connexion` | E2E fait en local, recette en ligne à faire |
-| REC-04 service indisponible | F1-R07, F1-R26 | `e2e/rec-01-05-connexion` (bascule via `/__control/availability`) | E2E fait en local, recette en ligne à faire |
-| REC-05 vérification de session | F1-R25, F1-R31, F1-R42 | `e2e/rec-01-05-connexion` : connexion d'Alex, puis rechargement de `/` → `GET /api/v1/session` 200 avec son identité, et `document.cookie` sans `pulse_session`. En recette (R), capture de la ligne de journal de `auth_client` qui montre l'appel `GET /api/v1/auth/me` et son statut 200, sans jeton ni en-tête `Authorization` | E2E fait en local, recette en ligne à faire |
-| REC-06 préférences pref-001 | F2-R02, F2-R06 | `e2e/rec-06` | E2E fait en local, recette en ligne à faire |
-| REC-07 cycle d'un objectif | F3-R02, F3-R06, F3-R07 | `e2e/rec-07` | E2E fait en local, recette en ligne à faire |
-| REC-08 rejoindre chl-005 | F4-R04 | `e2e/rec-08-10-defis-progression` | E2E fait en local, recette en ligne à faire |
-| REC-09 refus sur chl-004 | F4-R05 | `e2e/rec-08-10-defis-progression` | E2E fait en local, recette en ligne à faire |
-| REC-10 synthèse d'Alex | F5-R02 à R05 | `e2e/rec-08-10-defis-progression` | E2E fait en local, recette en ligne à faire |
-| REC-11 accès admin de Léa | F6-R01, F1-R40 | `e2e/rec-11-13-admin` | E2E fait en local, recette en ligne à faire |
-| REC-12 USER refusé sur l'admin | F1-R28, F1-R41 | `e2e/rec-11-13-admin` | E2E fait en local, recette en ligne à faire |
-| REC-13 créer ou modifier un défi | F6-R03, F6-R05 | `e2e/rec-11-13-admin` | E2E fait en local, recette en ligne à faire |
+| REC-01 connexion d'Alex | F1-R24, F1-R40 | `e2e/rec-01-05-connexion` | fait : E2E en CI, recette en ligne le 16/12 (`docs/recette.md`) |
+| REC-02 mauvais identifiants | F1-R05, F1-R22 | `e2e/rec-01-05-connexion` | fait : E2E en CI, recette en ligne le 16/12 (`docs/recette.md`) |
+| REC-03 Thomas Roy désactivé | F1-R06, F1-R22 | `e2e/rec-01-05-connexion` | fait : E2E en CI, recette en ligne le 16/12 (`docs/recette.md`) |
+| REC-04 service indisponible | F1-R07, F1-R26 | `e2e/rec-01-05-connexion` (bascule via `/__control/availability`) | fait : E2E en CI, recette en ligne le 16/12 (`docs/recette.md`) |
+| REC-05 vérification de session | F1-R25, F1-R31, F1-R42 | `e2e/rec-01-05-connexion` : connexion d'Alex, puis rechargement de `/` → `GET /api/v1/session` 200 avec son identité, et `document.cookie` sans `pulse_session`. En recette (R), capture de la ligne de journal de `auth_client` qui montre l'appel `GET /api/v1/auth/me` et son statut 200, sans jeton ni en-tête `Authorization` | fait : E2E en CI, recette en ligne le 16/12 (`docs/recette.md`) |
+| REC-06 préférences pref-001 | F2-R02, F2-R06 | `e2e/rec-06` | fait : E2E en CI, recette en ligne le 16/12 (`docs/recette.md`) |
+| REC-07 cycle d'un objectif | F3-R02, F3-R06, F3-R07 | `e2e/rec-07` | fait : E2E en CI, recette en ligne le 16/12 (`docs/recette.md`) |
+| REC-08 rejoindre chl-005 | F4-R04 | `e2e/rec-08-10-defis-progression` | fait : E2E en CI, recette en ligne le 16/12 (`docs/recette.md`) |
+| REC-09 refus sur chl-004 | F4-R05 | `e2e/rec-08-10-defis-progression` | fait : E2E en CI, recette en ligne le 16/12 (`docs/recette.md`) |
+| REC-10 synthèse d'Alex | F5-R02 à R05 | `e2e/rec-08-10-defis-progression` | fait : E2E en CI, recette en ligne le 16/12 (`docs/recette.md`) |
+| REC-11 accès admin de Léa | F6-R01, F1-R40 | `e2e/rec-11-13-admin` | fait : E2E en CI, recette en ligne le 16/12 (`docs/recette.md`) |
+| REC-12 USER refusé sur l'admin | F1-R28, F1-R41 | `e2e/rec-11-13-admin` | fait : E2E en CI, recette en ligne le 16/12 (`docs/recette.md`) |
+| REC-13 créer ou modifier un défi | F6-R03, F6-R05 | `e2e/rec-11-13-admin` | fait : E2E en CI, recette en ligne le 16/12 (`docs/recette.md`) |
 
 ## Exigences sans critère du dossier
 
