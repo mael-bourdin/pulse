@@ -9,7 +9,6 @@ title: PULSE V1 – Bilan et recommandations
 Livrables L7 (bilan, recommandations V2) et L8 (support de soutenance), 20 min.
 Déroulé : spec/organisation.md → Soutenance. Une diapositive par « --- ».
 Les résultats viennent de la recette du 16/12 (`docs/recette.md`).
-Avant la soutenance : aucune ne doit rester.
 -->
 
 # PULSE V1 – Coach & Challenges
