@@ -24,7 +24,7 @@ Pas d'E2E sur l'app Tauri : il n'existe pas de pilote WebDriver pour macOS. L'ap
 | Commande | Effet |
 |---|---|
 | `make test` | Tests unitaires, de contrat et d'intégration (PostgreSQL local requis) |
-| `make e2e` | Compile, lance la stack, puis Playwright ; chaque fichier E2E remet la base à zéro avant de commencer |
+| `make e2e` | Compile, lance la stack sur les ports 18080 et 18081, puis Playwright ; chaque fichier E2E **efface et recharge** la base `pulse_e2e`, créée au besoin à côté de celle de `DATABASE_URL`, refusée si elle n'est pas locale |
 | `make check` | fmt, clippy, cargo deny, eslint, tsc, gitleaks, `make test` : **miroir local de la CI**, à lancer avant chaque push |
 
 La CI lance **les mêmes commandes** que `make check` ([ci.md](ci.md)) : un test qui passe en local passe en CI, et inversement. C'est la CI qui fait foi : une PR rouge n'est pas fusionnée, même si `make check` passait chez son auteur.
@@ -41,9 +41,10 @@ Un test qui échoue une fois sur deux est un bug, pas du bruit. Pas de relance a
 ## Recette (livrable L6)
 
 - Les E2E tournent **en local** (`make e2e` : seed, stack locale, limite de connexion relevée, 503 piloté par `/__control`) et, si [release.md](release.md) est retenu, en CI sur chaque PR vers `main`.
+- Chaque scénario passe sur trois projets : `chromium`, `webkit` (bureau) et `mobile` (WebKit, 390 px).
 - Les E2E tournent avec l'horloge réelle, pas une date fixe : tout objectif créé en E2E a une `endDate` future ou vide, sinon la création est refusée (F3-R02).
 - Si `staging` existe, la recette en ligne se fait dessus ; sur `production`, seulement une vérification rapide après chaque release.
-- En ligne, la recette est **manuelle**, avec captures : `make seed-remote` avant, et le 503 via `make auth-down-remote`.
+- En ligne, la recette est **manuelle**, avec captures : `make seed-remote ENV=staging` avant, et le 503 via `make auth-down-remote ENV=staging`.
 - Résultats consignés dans `docs/recette.md` : scénario, date, résultat, capture, anomalie liée.
 
 ## Anomalies

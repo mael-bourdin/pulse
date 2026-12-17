@@ -7,3 +7,13 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+chrono = { workspace = true, features = ["serde"] }
+# JSON : la cible arrive en nombre (spec/api/endpoints.md).
+rust_decimal = { workspace = true, features = ["serde-float", "serde-str"] }
+serde.workspace = true
+
+[dev-dependencies]
+rust_decimal_macros.workspace = true
+serde_json.workspace = true

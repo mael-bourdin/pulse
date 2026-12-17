@@ -27,5 +27,5 @@ Critères AAA **non visés**, à justifier dans L6 : 1.2.x (pas de vidéo), 3.1.
 
 ## Vérification
 
-- `e2e/a11y.spec.ts` : axe sur chaque route, en tant qu'Alex puis Léa.
+- `e2e/a11y.spec.ts` : axe sur chaque route, en tant qu'Alex puis Léa, à 320, 720 (zoom à 200 % sur un écran de 1440 px) et 1440 px ; connexion et création d'un objectif au clavier seul, focus toujours visible.
 - Recette manuelle : parcours au clavier, VoiceOver (macOS) sur la connexion et les objectifs, zoom à 200 %, smartphone réel.

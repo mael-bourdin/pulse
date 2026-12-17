@@ -8,8 +8,7 @@ title: PULSE V1 – Bilan et recommandations
 <!--
 Livrables L7 (bilan, recommandations V2) et L8 (support de soutenance), 20 min.
 Déroulé : spec/organisation.md → Soutenance. Une diapositive par « --- ».
-Chaque mention « À COMPLÉTER » se remplit avec des faits constatés, après la recette.
-Avant la soutenance : aucune ne doit rester.
+Les résultats viennent de la recette du 16/12 (`docs/recette.md`).
 -->
 
 # PULSE V1 – Coach & Challenges
@@ -68,9 +67,9 @@ Mael · Grégory · Maxime · Simon
 | Préférences et objectifs | Alex | Maxime |
 | Rejoindre un défi, refus d'un défi terminé, progression | Alex | Simon |
 | Accès admin refusé à un salarié, puis administration d'un défi | Alex, Léa | Mael |
-| Smartphone, application desktop (bonus) | – | À COMPLÉTER |
+| Smartphone, application desktop (bonus) | – | Non présentés : non vérifiés à la main |
 
-**Secours si la démo échoue :** vidéo – À COMPLÉTER (lien)
+**Secours si la démo échoue :** vidéo d'une minute du même parcours, enregistrée en local le 17/12, gardée hors du dépôt (Maxime)
 
 ---
 
@@ -118,11 +117,11 @@ Point ouvert : rôles ou statuts inconnus renvoyés par le service réel.
 
 | Indicateur | Résultat |
 |---|---|
-| Scénarios REC-01 à REC-13 réussis | À COMPLÉTER / 13 |
-| Anomalies critiques ouvertes | À COMPLÉTER |
-| Anomalies connues, non bloquantes | À COMPLÉTER |
-| Accessibilité AA (axe, clavier, VoiceOver, zoom 200 %) | À COMPLÉTER |
-| Écran de 390 px sans défilement horizontal | À COMPLÉTER |
+| Scénarios REC-01 à REC-13 réussis | 13 / 13, en ligne le 16/12 |
+| Anomalies critiques ouvertes | 0 (4 trouvées, 4 corrigées) |
+| Anomalies connues, non bloquantes | 0 ouverte (5 trouvées, 5 corrigées) |
+| Accessibilité AA (axe, clavier, VoiceOver, zoom 200 %) | axe et clavier : OK (E2E) ; VoiceOver et zoom : non vérifiés à la main |
+| Écran de 390 px sans défilement horizontal | OK sur les 8 écrans |
 
 Détail : `docs/recette.md` (L6).
 
@@ -134,13 +133,13 @@ Détail : `docs/recette.md` (L6).
 
 | Fonctionnalité | État | Écart avec la spec |
 |---|---|---|
-| F1 Authentification | À COMPLÉTER | |
-| F2 Préférences | À COMPLÉTER | |
-| F3 Objectifs | À COMPLÉTER | |
-| F4 Défis | À COMPLÉTER | |
-| F5 Progression | À COMPLÉTER | |
-| F6 Administration | À COMPLÉTER | |
-| Contenus (SHOULD), desktop, AAA (bonus) | À COMPLÉTER | |
+| F1 Authentification | Livré | Déconnexion : cookie effacé, le jeton expire seul (contrat sans révocation) |
+| F2 Préférences | Livré | « Participation aux défis » enregistrée, sans effet en V1 |
+| F3 Objectifs | Livré | – |
+| F4 Défis | Livré | Progression d'un défi en lecture seule, comme prévu |
+| F5 Progression | Livré | – |
+| F6 Administration | Livré | – |
+| Contenus (SHOULD), desktop, AAA (bonus) | Livrés, AAA en partie | Desktop : macOS seulement. AAA : contraste 7:1 et cibles de 44 px |
 
 ---
 
@@ -148,9 +147,9 @@ Détail : `docs/recette.md` (L6).
 
 | Difficulté | Effet | Réponse de l'équipe |
 |---|---|---|
-| Rust nouveau pour l'équipe | À COMPLÉTER | À COMPLÉTER |
-| Dépendances entre tickets (socle, session) | À COMPLÉTER | À COMPLÉTER |
-| À COMPLÉTER | | |
+| Rust nouveau pour l'équipe | Compilation lente, installation longue sous Windows ; en échange, le compilateur refuse les cas oubliés | Règles métier isolées et testées sans base ; `fmt` et `clippy` bloquants en CI |
+| Dépendances entre tickets (socle, session) | Toutes les routes attendaient la session ; aucune PR fusionnée du 5 au 12 décembre | PR empilées, puis réunies dans une seule branche (#154) |
+| Défauts visibles seulement à l'assemblage | Page blanche après la connexion (A5), alors que chaque PR passait seule | E2E REC-01 à REC-13 sur la branche réunie |
 
 ---
 
@@ -190,8 +189,8 @@ Détail : `docs/recette.md` (L6).
 
 ## Conclusion
 
-- À COMPLÉTER : ce que la V1 démontre
-- À COMPLÉTER : la première décision attendue de HealthAI Coach
+- La V1 montre un parcours salarié et un parcours administrateur complets, **sans modifier** le SI existant : seul un contrat HTTP les relie
+- Première décision attendue : qui maintient PULSE, et donc Rust ou Java pour la V2
 
 **Questions ?**
 

@@ -157,7 +157,7 @@ Le pool sqlx garde **0 connexion au repos** (`min_connections(0)`, `idle_timeout
 | Journaux | `tracing`, `tracing-subscriber` (JSON) |
 | OpenAPI | `utoipa` + `utoipa-axum` |
 | Front | React 19, React Router 7, TanStack Query, `openapi-typescript` + `openapi-fetch` (types générés depuis l'OpenAPI) |
-| Desktop | Tauri 2.12 |
+| Desktop | Tauri 2.13 |
 | Tests | `cargo test`, `#[sqlx::test]`, Playwright + `@axe-core/playwright` |
 | Dates | `chrono` (avec la fonctionnalité `chrono` de sqlx), `chrono-tz` |
 

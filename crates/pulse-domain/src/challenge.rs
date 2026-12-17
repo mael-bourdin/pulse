@@ -6,8 +6,11 @@
 use std::error::Error;
 use std::fmt;
 
-/// Statut d'un défi, choisi par l'administration.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+use serde::{Deserialize, Serialize};
+
+/// Statut d'un défi, choisi par l'administration. En JSON : `"OPEN"`, `"UPCOMING"`, `"CLOSED"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum ChallengeStatus {
     Open,
     Upcoming,
@@ -35,15 +38,21 @@ pub enum ChallengeError {
     NotJoined,
 }
 
-impl fmt::Display for ChallengeError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let message = match self {
+impl ChallengeError {
+    /// Texte affiché à l'utilisateur.
+    pub fn message(self) -> &'static str {
+        match self {
             Self::NotYetStarted => "Ce défi n'a pas encore commencé.",
             Self::Finished => "Ce défi est terminé : il n'est plus possible de le rejoindre.",
             Self::AlreadyJoined => "Vous participez déjà à ce défi.",
             Self::NotJoined => "Vous ne participez pas à ce défi.",
-        };
-        f.write_str(message)
+        }
+    }
+}
+
+impl fmt::Display for ChallengeError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.message())
     }
 }
 
