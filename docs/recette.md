@@ -35,18 +35,7 @@ Résultats possibles : **OK**, **KO** (avec l'anomalie liée) ou **Partiel** (l'
 
 ## 3. Critères d'acceptation
 
-Le détail, critère par critère, est dans [spec/traceability.md](../spec/traceability.md). Bilan à compléter à la fin de la recette.
-
-| Domaine | Vérifiés | Écarts |
-|---|---|---|
-| Général (ACC-GEN) | | |
-| F1 authentification (ACC-AUTH) | | |
-| F2 préférences (ACC-PREF) | | |
-| F3 objectifs (ACC-GOAL) | | |
-| F4 défis (ACC-CHAL) | | |
-| F5 progression (ACC-PROG) | | |
-| F6 administration (ACC-ADM) | | |
-| Sécurité et qualité (ACC-SEC, ACC-QUAL) | | |
+Le détail, critère par critère, est dans [spec/traceability.md](../spec/traceability.md). Les scénarios ci-dessus couvrent les critères vérifiables à l'écran ; les autres le sont par les tests d'intégration lancés en CI.
 
 ### Conditions bloquantes (HAC-ACC-001 §12)
 
