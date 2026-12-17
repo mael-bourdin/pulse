@@ -1,5 +1,40 @@
 # Changelog
 
+## [1.0.0](https://github.com/mael-bourdin/pulse/compare/v0.1.0...v1.0.0) (2026-12-17)
+
+
+### Fonctionnalités
+
+* **api:** client du service d'auth [F1-R20, F1-R22, F1-R23] ([#111](https://github.com/mael-bourdin/pulse/issues/111)) ([d7ba406](https://github.com/mael-bourdin/pulse/commit/d7ba406a2292232fe7e658beba787f2a8d08a262))
+* **api:** date du jour en europe/paris, injectable dans l'état [TECH-07] ([#93](https://github.com/mael-bourdin/pulse/issues/93)) ([9c86dc6](https://github.com/mael-bourdin/pulse/commit/9c86dc64ba91e4e667914940b9020f39f642bf65))
+* **api:** squelette pulse-api, erreurs au format commun, /health et en-têtes [TECH-05] ([#89](https://github.com/mael-bourdin/pulse/issues/89)) ([7466162](https://github.com/mael-bourdin/pulse/commit/74661620325e5aa50f8b2c616e31ce00947d89d2))
+* **challenges:** lire, rejoindre et quitter les défis en base [F4-R01, F4-R04, F4-R06, F4-R09] ([#126](https://github.com/mael-bourdin/pulse/issues/126)) ([5963649](https://github.com/mael-bourdin/pulse/commit/59636497132f08c1d4f63a3cf4d1a4b8667a5749))
+* **db:** schéma initial et commande pulse-api migrate [TECH-03] ([#87](https://github.com/mael-bourdin/pulse/issues/87)) ([d7451fa](https://github.com/mael-bourdin/pulse/commit/d7451fa787658d98238de546d72d18d5b08849a5))
+* **db:** seed hac-data-001 avec pulse-api seed --reset [TECH-04] ([#90](https://github.com/mael-bourdin/pulse/issues/90)) ([4f14383](https://github.com/mael-bourdin/pulse/commit/4f143832941ae8400c7d066d6ade9f59ca37ae20))
+* **goals:** règles du domaine objectifs [F3-R02, F3-R04, F3-R05, F3-R06, F3-R07, F3-R09, F3-R10, F3-R11] ([#95](https://github.com/mael-bourdin/pulse/issues/95)) ([dfc22c9](https://github.com/mael-bourdin/pulse/commit/dfc22c9cde3f6e1a841a4963fd8c8e0ff47de0ba))
+* **progress:** compter les objectifs par état [F5-R04] ([#107](https://github.com/mael-bourdin/pulse/issues/107)) ([4d74258](https://github.com/mael-bourdin/pulse/commit/4d742587b730e83da2db215889e28d39d574b610))
+* réunir les pr ouvertes de F1 à F6, la recette et les livrables [F1-R01, F2-R01, F3-R01, F4-R01, F5-R01, F6-R01] ([#154](https://github.com/mael-bourdin/pulse/issues/154)) ([7c48850](https://github.com/mael-bourdin/pulse/commit/7c488509a7daf53f7c9634d21668575fdab5be0d))
+* **web:** écran des défis avec rejoindre et quitter [F4-R01, F4-R03, F4-R09] ([#115](https://github.com/mael-bourdin/pulse/issues/115)) ([8c516c2](https://github.com/mael-bourdin/pulse/commit/8c516c21d70c382ad19f6a39a81249f726416bd7))
+* **web:** squelette react, routes, mise en page et client api [TECH-06] ([#94](https://github.com/mael-bourdin/pulse/issues/94)) ([cef30fb](https://github.com/mael-bourdin/pulse/commit/cef30fb1aa0cfc125340047a7d3c093f436bd5dd))
+
+
+### Corrections
+
+* 503 et seed en ligne qui marchent sur staging [REC-04] ([#159](https://github.com/mael-bourdin/pulse/issues/159)) ([d8b6217](https://github.com/mael-bourdin/pulse/commit/d8b62173756a35715c94b140a179d40777121063))
+* **web:** contrastes 7:1, cibles de 44 px, un seul bouton [F4-R01] ([#155](https://github.com/mael-bourdin/pulse/issues/155)) ([f76fc62](https://github.com/mael-bourdin/pulse/commit/f76fc62b45853cd36f7c78dc52597a179984adb5))
+
+
+### Specs et documentation
+
+* app desktop dans les limites et outils d'ia de l'équipe ([#157](https://github.com/mael-bourdin/pulse/issues/157)) ([799cddf](https://github.com/mael-bourdin/pulse/commit/799cddfc9e778f855ffbf6ac5bbac500f97a6e4a))
+* autoriser les agents à déplacer les cartes trello de leur demandeur ([#104](https://github.com/mael-bourdin/pulse/issues/104)) ([5e8f59d](https://github.com/mael-bourdin/pulse/commit/5e8f59da2110345d7b65b4928bd25e08398a23df))
+* compléter le bilan v1 et le support de soutenance ([#156](https://github.com/mael-bourdin/pulse/issues/156)) ([86c37fb](https://github.com/mael-bourdin/pulse/commit/86c37fb7963d74cf068b02ea84a515698c5fad5a))
+* effet de rust dans le bilan v1 ([#160](https://github.com/mael-bourdin/pulse/issues/160)) ([23dd546](https://github.com/mael-bourdin/pulse/commit/23dd5465b0d6af7a31ff7abe7b5b4f924122f080))
+* **recette:** résultats de la recette v1 ([#158](https://github.com/mael-bourdin/pulse/issues/158)) ([e39c56c](https://github.com/mael-bourdin/pulse/commit/e39c56c2e77859f47b3884dfd8304ddff610b5e9))
+* **spec:** rec-01 à rec-13 passés en ligne dans la traçabilité ([#163](https://github.com/mael-bourdin/pulse/issues/163)) ([ffc6d7d](https://github.com/mael-bourdin/pulse/commit/ffc6d7dcfc0303c50dff8ba0a4a13cb23bf133d5))
+* **spec:** report de main dans develop après chaque promotion ([#124](https://github.com/mael-bourdin/pulse/issues/124)) ([ddbc432](https://github.com/mael-bourdin/pulse/commit/ddbc432578ad2fe27364d5818bdf4b3c44e8dbeb))
+* **spec:** v0.2.0 livre le socle, F1 à F6 passent en v0.3.0 ([#127](https://github.com/mael-bourdin/pulse/issues/127)) ([6096140](https://github.com/mael-bourdin/pulse/commit/609614071742d99ca57508c1e5a37c162cc72fc0))
+
 ## 0.1.0 (2026-12-04)
 
 
